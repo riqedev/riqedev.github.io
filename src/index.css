@@ -52,6 +52,8 @@
   --color-info: var(--info);
   --color-link: var(--link);
   --color-warn: var(--warn);
+  /* Luz de la marca apagada (luz viva): solo el punto de <Wordmark />/<Monogram />, nunca texto */
+  --color-dot-off: var(--dot-off);
 
   /* Texto del HUD: tres niveles de presencia sobre el fondo */
   --color-hud-strong: var(--hud-strong);
@@ -107,6 +109,9 @@
   --info: oklch(0.55 0.17 255);
   --link: oklch(0.53 0.1 210);
   --warn: oklch(0.55 0.15 70);
+  --dot-off: oklch(0.82 0 0);
+  /* Encendido de la luz de la marca: una vez por página (ver ../riqe-brand, brand.light) */
+  --duration-power-on: 400ms;
 
   --hud-strong: oklch(0.16 0 0 / 82%);
   --hud: oklch(0.16 0 0 / 68%);
@@ -147,6 +152,7 @@
   --info: oklch(0.7 0.15 255);
   --link: oklch(0.82 0.11 205);
   --warn: oklch(0.84 0.15 85);
+  --dot-off: oklch(0.34 0 0);
 
   --hud-strong: oklch(0.985 0 0 / 75%);
   --hud: oklch(0.985 0 0 / 58%);

@@ -43,15 +43,17 @@ No se tocan por Lighthouse:
 
 ## 2. Marca
 
-**Familia riqe (2026-11-20):** riqedev es la rama del oficio de la marca madre **riqe** (`../riqe-brand`). Mismo wordmark R02 en toda la familia; el punto es una **luz de estado**: riqe (la persona) graba, REC rojo; riqedev está **operativo, `--af`**. El rojo `--rec` queda en este sitio solo como situacional del TAKE 01 (REC del HUD, NO●SIGNAL).
+**Familia riqe (2026-11-20):** riqedev es la rama del oficio de la marca madre **riqe** (`../riqe-brand`). Mismo wordmark R03 en toda la familia; el punto es una **luz de estado**: riqe (la persona) graba, REC rojo; riqedev está **operativo, `--af`**. El rojo `--rec` queda en este sitio solo como situacional del TAKE 01 (REC del HUD, NO●SIGNAL).
 
-**Wordmark (R02, aprobado 2026-11-20):** `riqedev` en minúscula + punto redondo en `--af`. Archivo wdth 112, wght 780 (770 con tinta clara sobre oscuro: la irradiación la engorda), tracking −0.04em y kerning propio `ri` −0.010 · `ed` −0.010 · `ev` −0.021em. El punto mide 0.17em (el grosor del trazo), se centra donde Archivo pone su propio "." (−0.04em tras la `v`) y baja 0.012em bajo la línea base, como las letras redondas. Bajo 120px de ancho, versión chica: tracking −0.02em y punto de 0.19em. `<Wordmark />` (`src/components/shared/Wordmark.tsx`) lo dibuja como SVG con la geometría del kit (`src/lib/brand-geometry.ts`, generado por `riqe-brand` (`npm run riqedev:export`), no se edita a mano), porque el kerning y el peso por tema no se pueden pedir en CSS. `<RecDot />` (0.17em, mismas reglas) queda para titulares en texto vivo como NO●SIGNAL; nunca el glifo "." de la fuente.
+**Wordmark (R02, aprobado 2026-11-20; R03, 2026-11-28):** `riqedev` en minúscula + punto redondo en `--af`. Archivo wdth 112, wght 780 (770 con tinta clara sobre oscuro: la irradiación la engorda), tracking −0.04em y kerning de familia `ri` −0.012 · `iq` +0.005 · `ed` −0.010 · `ev` −0.021em. **La tilde de la i es la luz apagada (R03):** el mismo círculo que el punto, en tinta, a la misma distancia de su letra; va dentro del trazo del SVG. El punto mide 0.17em (el grosor del trazo), se centra donde Archivo pone su propio "." (−0.04em tras la `v`) y baja 0.012em bajo la línea base, como las letras redondas. Bajo 120px de ancho, versión chica: tracking −0.02em y punto de 0.19em. `<Wordmark />` (`src/components/shared/Wordmark.tsx`) lo dibuja como SVG con la geometría del kit (`src/lib/brand-geometry.ts`, generado por `riqe-brand` (`npm run riqedev:export`), no se edita a mano), porque el kerning y el peso por tema no se pueden pedir en CSS. `<RecDot />` (0.17em, mismas reglas) queda para titulares en texto vivo como NO●SIGNAL; nunca el glifo "." de la fuente.
+
+**Luz viva (2026-11-28):** el punto es una luz de estado y se comporta como tal. `<Wordmark light>` y `<Monogram light>` reciben `"on"` (encendida, `--af`) u `"off"` (apagada, `--dot-off`); el estado del sitio vive en `src/lib/brand-light.ts` (`BRAND_LIGHT`, hoy `"on"`; `"off"` solo si es verdad que no hay cupo para proyectos). Al pasar de `off` a `on` la luz se enciende en 400ms (`--duration-power-on`, `--ease-out`), como un LED; al montar encendida no anima. En el Home el nombre enfoca con la luz apagada y la luz se enciende al confirmar el foco, junto con el `(●)` del HUD: es parte del momento hero, no un segundo momento. El dock y los archivos estáticos (favicons, og, firma) van siempre encendidos. Con movimiento reducido, encendida y quieta. Reglas completas: `../riqe-brand` (`brand.light`, `docs/2026-11-28-luz-viva-design.md`).
 
 **Monograma:** `r` + punto en `--af` (`<Monogram />`), baldosa `#111111`. En íconos el glifo se recorta a su tinta y ocupa ~70% de la baldosa en 16/32px y ~60% en 180/192px, con el punto a 0.19em (compensación óptica para que sobreviva a 16px), centrado donde Archivo pone su punto tras la `r` (−0.038em). En el dock va a 26/30px para igualar el peso visual de los íconos de 20px. Dock, favicon (`public/favicon*.png`, `favicon.ico`), `apple-touch-icon.png`. Reemplaza al logo del gato con lentes.
 
 **Aire mínimo:** la altura de la `r` a cada lado. Sin marcos propios: el visor ya lo pone la vista.
 
-**No:** mayúsculas, punto cuadrado, el punto en otro color que `--af`, marcos de visor o recuadros de AF alrededor, contornos, degradados, sombras, itálicas. El rojo REC no va en la marca riqedev ni en adornos (citas, bordes, links): es la luz de riqe y un situacional del TAKE 01.
+**No:** mayúsculas, punto cuadrado, la tilde cuadrada de Archivo, el punto en otro color que `--af` (o `--dot-off` apagado), luz con halo o brillo, más de un encendido por página, marcos de visor o recuadros de AF alrededor, contornos, degradados, sombras, itálicas. El rojo REC no va en la marca riqedev ni en adornos (citas, bordes, links): es la luz de riqe y un situacional del TAKE 01.
 
 **Social card:** `public/og.png` (1200×630), generada desde `design/og.html`.
 
@@ -102,6 +104,7 @@ Base neutral (shadcn neutral, sin tinte). El 95% de la interfaz son neutros; las
 | `--info` | Catálogo, archivo, lectura | CATALOG (Work) | `oklch(0.7 0.15 255)` | `oklch(0.55 0.17 255)` |
 | `--link` | Canal abierto, transmisión | OPEN FREQUENCY (Contact) | `oklch(0.82 0.11 205)` | `oklch(0.53 0.1 210)` |
 | `--warn` | Calibración, atención, sistema | MENU (⌘K), semáforo de las cards al interactuar | `oklch(0.84 0.15 85)` | `oklch(0.55 0.15 70)` |
+| `--dot-off` | La luz de la marca apagada (luz viva) | Solo el punto de `<Wordmark />`/`<Monogram />` con `light="off"`; nunca texto | `oklch(0.34 0 0)` | `oklch(0.82 0 0)` |
 
 Los semáforos de ventana (`WindowDots`) usan rec/warn/af, pero solo al interactuar con la card; en reposo son grises.
 
@@ -204,6 +207,7 @@ El dock es la única superficie translúcida: `bg-card/75 backdrop-blur-xl backd
 | `DURATION.ui` | 200ms | Tooltips, chips, filas |
 | `DURATION.modal` | 280ms | Diálogos, entrada de cards |
 | `DURATION.hero` | 800ms | Focus pull. Uno por vista. |
+| `--duration-power-on` | 400ms | Encendido de la luz de la marca (transición de `fill`), al confirmar el foco del hero |
 
 Los tokens viven en `src/index.css` (CSS) y `src/lib/motion.ts` (motion/react).
 
