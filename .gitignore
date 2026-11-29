@@ -31,3 +31,6 @@ CLAUDE.md
 .agents/
 .codex/
 skills-lock.json
+
+# Graphify (grafo de conocimiento local)
+graphify-out/
