@@ -74,20 +74,22 @@ const moveInIndex = (e: KeyboardEvent<HTMLElement>, from: number) => {
   cards[Math.min(Math.max(to, 0), cards.length - 1)]?.focus();
 };
 
+const indexOfTitle = (title: string | undefined) => {
+  const idx = title ? projectsData.findIndex((p) => p.title === title) : -1;
+  return idx >= 0 ? idx : null;
+};
+
 export const Work = () => {
   const t = useCopy(COPY);
   const location = useLocation();
   const navigate = useNavigate();
   // El menú ⌘K puede pedir abrir un proyecto directo: llega como state.open (título).
-  const [selectedIndex, setSelectedIndex] = useState<number | null>(() => {
-    const target = (location.state as { open?: string } | null)?.open;
-    const idx = target ? projectsData.findIndex((p) => p.title === target) : -1;
-    return idx >= 0 ? idx : null;
-  });
+  const requested = (location.state as { open?: string } | null)?.open;
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(() => indexOfTitle(requested));
 
   useEffect(() => {
-    if ((location.state as { open?: string } | null)?.open) navigate(".", { replace: true, state: null });
-  }, [location.state, navigate]);
+    if (requested) navigate(".", { replace: true, state: null });
+  }, [requested, navigate]);
   const [activeCategory, setActiveCategory] = useState<Category | null>(null);
   // Tras el primer filtro, las cards que vuelven entran sin el stagger de la carga.
   const [filtered, setFiltered] = useState(false);
@@ -96,6 +98,20 @@ export const Work = () => {
   // El PLAYBACK se abrió con View Transition: el modal no suma su propia animación y se cierra igual.
   const [viaTransition, setViaTransition] = useState(false);
   const reduce = useReducedMotion();
+
+  // Si el pedido llega estando ya en Work, la vista no se vuelve a montar y el estado inicial no lo ve: se
+  // atiende al cambiar (ajuste durante el render). Antes el menú se cerraba y el proyecto no se abría. Se
+  // quita el filtro: el índice es el del rollo completo, como cuando se llega desde otra sección.
+  const [lastRequest, setLastRequest] = useState(requested);
+  if (requested !== lastRequest) {
+    setLastRequest(requested);
+    const idx = indexOfTitle(requested);
+    if (idx !== null) {
+      setActiveCategory(null);
+      setViaTransition(false);
+      setSelectedIndex(idx);
+    }
+  }
 
   const counts = useMemo(() => {
     const map = new Map<Category, number>();
