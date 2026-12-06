@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
+import { animate, motion, useMotionValue, useReducedMotion, type PanInfo } from "motion/react";
 import { ChevronLeft, ChevronRight, ExternalLink, Play, X } from "lucide-react";
+import { SPRING } from "@/lib/motion";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -15,7 +17,15 @@ interface ProjectModalProps {
   index: number | null;
   onIndexChange: (index: number) => void;
   onClose: () => void;
+  /** `false` cuando el PLAYBACK se abre con View Transition: la transición ya anima la entrada y la salida. */
+  animated?: boolean;
+  /** `view-transition-name` de la captura mientras viaja desde/hacia la card (ver Work). */
+  transitionName?: string;
 }
+
+/** Deslizar más que esto (px) o más rápido que esto (px/s) cambia de toma. Un flick corto basta. */
+const SWIPE_DISTANCE = 60;
+const SWIPE_VELOCITY = 400;
 
 const COPY: Localized<{ screenshot: string; close: string; overview: string; private: string }> = {
   es: {
@@ -36,8 +46,11 @@ const COPY: Localized<{ screenshot: string; close: string; overview: string; pri
  * Modo PLAYBACK: como revisar tomas en la cámara. ←/→ recorren el rollo filtrado
  * sin animación (acción de teclado = respuesta instantánea).
  */
-export const ProjectModal = ({ projects, index, onIndexChange, onClose }: ProjectModalProps) => {
+export const ProjectModal = ({ projects, index, onIndexChange, onClose, animated = true, transitionName }: ProjectModalProps) => {
   const { locale } = useLocale();
+  const reduce = useReducedMotion();
+  // Desplazamiento de la captura al deslizar: sigue al dedo 1:1 y vuelve con el resorte de la marca.
+  const x = useMotionValue(0);
   // Recordamos la última toma abierta para que el diálogo pueda animar su salida.
   const [shown, setShown] = useState(index);
   if (index !== null && index !== shown) setShown(index);
@@ -68,24 +81,55 @@ export const ProjectModal = ({ projects, index, onIndexChange, onClose }: Projec
         : null;
   const showLive = liveUrl !== null && !liveUrl.includes("github.com");
 
+  // Deslizar la captura recorre el rollo, como en la galería del teléfono. La toma nueva entra desde el lado
+  // hacia el que se deslizó; si el gesto no alcanza, la captura vuelve a su lugar.
+  const swipe = (_: unknown, info: PanInfo) => {
+    const { offset, velocity } = info;
+    const passed = Math.abs(offset.x) > SWIPE_DISTANCE || Math.abs(velocity.x) > SWIPE_VELOCITY;
+    if (!passed || total < 2) {
+      animate(x, 0, SPRING);
+      return;
+    }
+    const dir = offset.x < 0 ? 1 : -1;
+    onIndexChange((current + dir + total) % total);
+    if (reduce) {
+      x.set(0);
+      return;
+    }
+    x.set(dir * 48);
+    animate(x, 0, SPRING);
+  };
+
   return (
     <Dialog open={index !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogContent
         showCloseButton={false}
+        animated={animated}
         className="flex max-h-[88dvh] flex-col gap-0 overflow-hidden rounded-2xl border-border bg-card p-0 sm:max-w-6xl md:h-[72vh] md:flex-row"
       >
         {/* PLAYBACK: imagen */}
         <div className="relative aspect-video shrink-0 overflow-hidden bg-muted select-none max-md:max-h-[26dvh] md:aspect-auto md:h-full md:w-[60%]">
-          <img
-            key={project.imageUrl}
-            src={project.imageUrl}
-            alt={`${t.screenshot} ${project.title}`}
-            decoding="async"
-            className="h-full w-full object-cover"
-          />
-          <div aria-hidden="true" className="absolute inset-0 bg-linear-to-b from-black/55 via-transparent to-black/70" />
+          <motion.div
+            drag={total > 1 ? "x" : false}
+            dragMomentum={false}
+            onDragEnd={swipe}
+            style={{ x }}
+            className="h-full w-full touch-pan-y"
+          >
+            <img
+              key={project.imageUrl}
+              src={project.imageUrl}
+              alt={`${t.screenshot} ${project.title}`}
+              decoding="async"
+              draggable={false}
+              data-playback-shot=""
+              style={{ viewTransitionName: transitionName }}
+              className="pointer-events-none h-full w-full object-cover"
+            />
+          </motion.div>
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-linear-to-b from-black/55 via-transparent to-black/70" />
 
-          <div className="osd absolute inset-x-5 top-5 flex items-center justify-between text-[10px] text-white/80 md:inset-x-7 md:top-6">
+          <div className="osd pointer-events-none absolute inset-x-5 top-5 flex items-center justify-between text-[10px] text-white/80 md:inset-x-7 md:top-6">
             <span className="flex items-center gap-1.5">
               <Play size={10} className="fill-current" aria-hidden="true" />
               PLAYBACK
@@ -95,7 +139,7 @@ export const ProjectModal = ({ projects, index, onIndexChange, onClose }: Projec
             </span>
           </div>
 
-          <div className="absolute bottom-5 left-5 flex flex-wrap gap-1.5 md:bottom-6 md:left-7">
+          <div className="pointer-events-none absolute bottom-5 left-5 flex flex-wrap gap-1.5 md:bottom-6 md:left-7">
             {project.tags.slice(0, 3).map((tag) => (
               <span
                 key={tag}

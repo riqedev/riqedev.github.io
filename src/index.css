@@ -244,10 +244,34 @@
   }
 }
 
-::view-transition-old(root),
-::view-transition-new(root) {
+/* View Transitions: cada tipo marca <html> con vt-<tipo> mientras dura (lib/view-transition.ts). */
+
+/* Tema: sin fundido de la raíz; el círculo que revela el tema nuevo lo anima animated-theme-toggler. */
+html.vt-theme::view-transition-old(root),
+html.vt-theme::view-transition-new(root) {
   animation: none;
   mix-blend-mode: normal;
+}
+
+/* PLAYBACK: la raíz funde (aparecen el velo y el panel) y la captura viaja entre la card y el modal con la
+   curva de cajón de iOS. La imagen conserva su encuadre (cover) mientras cambia de proporción. */
+html.vt-playback::view-transition-old(root),
+html.vt-playback::view-transition-new(root) {
+  animation-duration: var(--vt-duration, 300ms);
+  animation-timing-function: var(--ease-out);
+}
+::view-transition-group(playback-shot) {
+  overflow: clip;
+  animation-duration: var(--vt-duration, 300ms);
+  animation-timing-function: var(--ease-drawer);
+}
+::view-transition-old(playback-shot),
+::view-transition-new(playback-shot) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation-duration: var(--vt-duration, 300ms);
+  animation-timing-function: var(--ease-drawer);
 }
 
 * {

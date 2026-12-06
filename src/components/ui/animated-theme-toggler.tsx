@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { useTheme } from "@/components/theme-provider";
 
 import { cn } from "@/lib/utils";
+import { canViewTransition, startViewTransition } from "@/lib/view-transition";
 import { useCopy } from "@/lib/i18n";
 
 interface AnimatedThemeTogglerProps extends React.ComponentPropsWithoutRef<"button"> {
@@ -41,12 +42,12 @@ export const AnimatedThemeToggler = ({ className, duration = 400, ref, ...props 
     const nextTheme = isDark ? "light" : "dark";
 
     // Fallback for browsers without View Transitions API
-    if (!document.startViewTransition) {
+    if (!canViewTransition()) {
       setTheme(nextTheme);
       return;
     }
 
-    await document.startViewTransition(() => {
+    await startViewTransition("theme", () => {
       flushSync(() => setTheme(nextTheme));
     }).ready;
 

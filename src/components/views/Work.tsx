@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type PointerEvent } from "react";
+import { flushSync } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
-import { AnimatePresence } from "motion/react";
+import { AnimatePresence, useReducedMotion } from "motion/react";
 import { FolderGit2 } from "lucide-react";
 import { projectsData } from "@/types/generalTypes";
 import { ProjectModal } from "@/components/shared/ProjectModal";
@@ -13,6 +14,7 @@ import { DURATION, EASE_OUT, stagger } from "@/lib/motion";
 import { fileNumber, pad4 } from "@/lib/playback";
 import { useCopy, type Localized } from "@/lib/i18n";
 import { useFirstVisit } from "@/hooks/useFirstVisit";
+import { canViewTransition, PLAYBACK_SHOT, settle, startViewTransition } from "@/lib/view-transition";
 
 const CATEGORIES = ["REACT", "PYTHON", "JAVA", "PHP"] as const;
 type Category = (typeof CATEGORIES)[number];
@@ -26,6 +28,17 @@ const getProjectCategory = (tags: readonly string[]): Category | null => {
   if (/\bjava\b|\bzk\b/.test(joined)) return "JAVA";
   if (/\bphp\b|laravel/.test(joined)) return "PHP";
   return null;
+};
+
+/** La captura de una card en el DOM (para nombrarla en la View Transition del PLAYBACK). */
+const shotOf = (title: string | undefined) =>
+  title ? document.querySelector<HTMLElement>(`img[data-shot="${CSS.escape(title)}"]`) : null;
+
+/** ¿Se ve dentro de su área de scroll? (el rollo puede haber quedado fuera tras recorrerlo con ←/→) */
+const isVisible = (el: HTMLElement) => {
+  const r = el.getBoundingClientRect();
+  const box = el.closest("[data-slot=scroll-area-viewport]")?.getBoundingClientRect() ?? { top: 0, bottom: window.innerHeight };
+  return r.bottom > box.top && r.top < box.bottom;
 };
 
 const COPY: Localized<{ title: string; since: string; filter: string; details: string }> = {
@@ -52,6 +65,9 @@ export const Work = () => {
   const [filtered, setFiltered] = useState(false);
   // Toma bajo el puntero o con foco: el HUD muestra su número de archivo, como la vista índice de la cámara.
   const [hovered, setHovered] = useState<number | null>(null);
+  // El PLAYBACK se abrió con View Transition: el modal no suma su propia animación y se cierra igual.
+  const [viaTransition, setViaTransition] = useState(false);
+  const reduce = useReducedMotion();
 
   const counts = useMemo(() => {
     const map = new Map<Category, number>();
@@ -83,6 +99,56 @@ export const Work = () => {
   // Solo puntero fino: en táctil el "hover" llega con el tap y quedaría pegado (y el footer ni se ve en móvil).
   const readout = (idx: number | null) => (e: PointerEvent) => {
     if (e.pointerType !== "touch") setHovered(idx);
+  };
+
+  /**
+   * PLAYBACK desde el rollo: la captura de la card viaja hasta el modal (y vuelve al cerrar) con una View
+   * Transition. El nombre compartido se pone justo antes y solo en la card tocada, para que sea único en
+   * cada captura. Sin soporte o con movimiento reducido, el modal entra con su zoom normal.
+   */
+  const openProject = (idx: number) => {
+    const shot = shotOf(filteredProjects[idx]?.title);
+    if (reduce || !canViewTransition() || !shot) {
+      setViaTransition(false);
+      setSelectedIndex(idx);
+      return;
+    }
+    shot.style.viewTransitionName = PLAYBACK_SHOT;
+    startViewTransition(
+      "playback",
+      async () => {
+        shot.style.viewTransitionName = "";
+        flushSync(() => {
+          setViaTransition(true);
+          setSelectedIndex(idx);
+        });
+        await settle(() => !!document.querySelector("[data-playback-shot]"));
+      },
+      360,
+    );
+  };
+
+  // Cierra hacia la card de la toma que se está viendo (puede no ser la que se abrió, tras ←/→). Si esa card
+  // quedó fuera de la vista, el modal solo se funde: no tiene sentido volar hacia algo que no se ve.
+  const closeProject = () => {
+    if (selectedIndex === null) return;
+    if (!viaTransition || !canViewTransition()) {
+      setSelectedIndex(null);
+      return;
+    }
+    const shot = shotOf(filteredProjects[selectedIndex]?.title);
+    const target = shot && isVisible(shot) ? shot : null;
+    startViewTransition(
+      "playback",
+      async () => {
+        flushSync(() => setSelectedIndex(null));
+        await settle(() => !document.querySelector("[data-playback-shot]"));
+        if (target) target.style.viewTransitionName = PLAYBACK_SHOT;
+      },
+      260,
+    ).finished.finally(() => {
+      if (target) target.style.viewTransitionName = "";
+    });
   };
 
   return (
@@ -177,11 +243,11 @@ export const Work = () => {
                     exit={{ opacity: 0, scale: 0.96, transition: { duration: DURATION.ui, ease: EASE_OUT } }}
                     role="button"
                     tabIndex={0}
-                    onClick={() => setSelectedIndex(idx)}
+                    onClick={() => openProject(idx)}
                     onKeyDown={(e) => {
                       if (e.key === "Enter" || e.key === " ") {
                         e.preventDefault();
-                        setSelectedIndex(idx);
+                        openProject(idx);
                       }
                     }}
                     onPointerEnter={readout(idx)}
@@ -197,6 +263,7 @@ export const Work = () => {
                           alt=""
                           loading="lazy"
                           decoding="async"
+                          data-shot={project.title}
                           className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover/card:scale-[1.03]"
                         />
                         <div className="absolute inset-x-0 bottom-0 h-1/2 bg-linear-to-t from-black/70 to-transparent" />
@@ -244,7 +311,9 @@ export const Work = () => {
         projects={filteredProjects}
         index={selectedIndex}
         onIndexChange={setSelectedIndex}
-        onClose={() => setSelectedIndex(null)}
+        onClose={closeProject}
+        animated={!viaTransition}
+        transitionName={viaTransition ? PLAYBACK_SHOT : undefined}
       />
     </HUDFrame>
   );
