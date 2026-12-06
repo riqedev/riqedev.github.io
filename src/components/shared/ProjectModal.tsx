@@ -8,6 +8,7 @@ import { GithubIcon } from "@/components/icons/brand";
 import { Kbd } from "@/components/shared/hud";
 import type { Project } from "@/types/generalTypes";
 import { useLocale, type Localized } from "@/lib/i18n";
+import { fileNumber, pad4 } from "@/lib/playback";
 
 interface ProjectModalProps {
   projects: readonly Project[];
@@ -15,8 +16,6 @@ interface ProjectModalProps {
   onIndexChange: (index: number) => void;
   onClose: () => void;
 }
-
-const pad = (n: number) => String(n).padStart(4, "0");
 
 const COPY: Localized<{ screenshot: string; close: string; overview: string; private: string }> = {
   es: {
@@ -92,7 +91,7 @@ export const ProjectModal = ({ projects, index, onIndexChange, onClose }: Projec
               PLAYBACK
             </span>
             <span>
-              100-{pad(current + 1)} <span className="text-white/50">/ {pad(total)}</span>
+              {fileNumber(current)} <span className="text-white/50">/ {pad4(total)}</span>
             </span>
           </div>
 

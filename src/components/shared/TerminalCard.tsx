@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { motion, type HTMLMotionProps } from "motion/react";
 import { cn } from "@/lib/utils";
-import { DURATION, EASE_OUT } from "@/lib/motion";
+import { DURATION, EASE_OUT, PRESS_SCALE, SPRING } from "@/lib/motion";
 
 /**
  * Semáforos de ventana. En reposo se ven grises (como una ventana inactiva de macOS) y
@@ -25,6 +25,8 @@ interface TerminalCardProps extends HTMLMotionProps<"div"> {
   delay?: number;
   /** Entra subiendo 8px. `false` cuando la vista ya se vio en la sesión (ver `useFirstVisit`). */
   enter?: boolean;
+  /** La card entera es un control: se hunde al presionarla (con puntero o con Enter). */
+  pressable?: boolean;
 }
 
 export const TerminalCard = ({
@@ -35,13 +37,20 @@ export const TerminalCard = ({
   headerAction,
   delay = 0,
   enter = true,
+  pressable = false,
   ...props
 }: TerminalCardProps) => {
   return (
     <motion.div
       initial={enter ? { opacity: 0, y: 8 } : false}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ delay, duration: DURATION.modal, ease: EASE_OUT }}
+      whileTap={pressable ? { scale: PRESS_SCALE } : undefined}
+      // La presión responde al instante y sin el delay del stagger; un reacomodo (`layout`) usa el resorte.
+      transition={{
+        default: { delay, duration: DURATION.modal, ease: EASE_OUT },
+        scale: { duration: DURATION.press, ease: EASE_OUT },
+        layout: SPRING,
+      }}
       className={cn(
         "group/card surface flex flex-col overflow-hidden rounded-xl border border-border transition-[border-color,box-shadow] duration-200",
         className,

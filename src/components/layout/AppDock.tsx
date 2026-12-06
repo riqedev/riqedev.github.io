@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { User, FolderDot, Radio, Command } from "lucide-react";
+import { useReducedMotion } from "motion/react";
 import { Dock, DockIcon } from "@/components/ui/dock";
 import {
   Tooltip,
@@ -62,6 +63,7 @@ export const AppDock = () => {
   const { setOpen } = useCommandMenu();
   const { locale, setLocale } = useLocale();
   const t = COPY[locale];
+  const reduce = useReducedMotion();
   useNavShortcuts();
 
   return (
@@ -72,6 +74,8 @@ export const AppDock = () => {
       <TooltipProvider>
         <Dock
           direction="middle"
+          // La magnificación cambia el tamaño de los íconos: con movimiento reducido no se mueven.
+          disableMagnification={reduce ?? false}
           data-material
           className="mt-0 gap-1 max-[359px]:gap-0 rounded-2xl border border-border/80 bg-card/75 px-2 py-2 sm:gap-2 sm:px-3 shadow-lg shadow-black/5 backdrop-blur-xl backdrop-saturate-150 md:gap-4 md:px-5 md:py-3 dark:shadow-black/40"
         >

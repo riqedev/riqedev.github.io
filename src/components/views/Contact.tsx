@@ -8,12 +8,16 @@ import { HUDHeader, HUDFooter } from "@/components/shared/HUDBar";
 import { TerminalCard } from "@/components/shared/TerminalCard";
 import { Cursor } from "@/components/shared/hud";
 import { useFirstVisit } from "@/hooks/useFirstVisit";
+import { cn } from "@/lib/utils";
 import { useCopy, type Localized } from "@/lib/i18n";
 
 const COPY: Localized<{ title: string; copy: string; copied: string; send: string; open: string }> = {
   es: { title: "Contacto", copy: "Copiar correo", copied: "Correo copiado", send: "Enviar correo por", open: "Abrir" },
   en: { title: "Contact", copy: "Copy email", copied: "Email copied", send: "Send email via", open: "Open" },
 };
+
+const MORPH = "transition-[opacity,scale,filter] duration-200 ease-out";
+const MORPH_OUT = "scale-90 opacity-0 blur-[2px]";
 
 export const Contact = () => {
   const t = useCopy(COPY);
@@ -79,14 +83,25 @@ export const Contact = () => {
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
                       {ch.copy && (
+                        // Copy → Copied: los dos estados están apilados y se cruzan (escala + blur de 2 px), así el
+                        // botón no cambia de ancho y el cambio se lee como una transformación, no como un reemplazo.
                         <button
                           type="button"
                           onClick={handleCopy}
-                          aria-label={copied ? t.copied : t.copy}
+                          aria-label={t.copy}
                           className="osd pressable flex h-7 items-center gap-1.5 rounded-xs border border-border px-2.5 text-[10px] text-muted-foreground outline-none hover:border-foreground/30 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60"
                         >
-                          {copied ? <Check size={11} className="text-af" /> : <Copy size={11} />}
-                          <span aria-live="polite">{copied ? "Copied" : "Copy"}</span>
+                          <span aria-hidden="true" className="grid">
+                            <Copy size={11} className={cn(MORPH, "col-start-1 row-start-1", copied && MORPH_OUT)} />
+                            <Check size={11} className={cn(MORPH, "col-start-1 row-start-1 text-af", !copied && MORPH_OUT)} />
+                          </span>
+                          <span aria-hidden="true" className="grid">
+                            <span className={cn(MORPH, "col-start-1 row-start-1", copied && MORPH_OUT)}>Copy</span>
+                            <span className={cn(MORPH, "col-start-1 row-start-1", !copied && MORPH_OUT)}>Copied</span>
+                          </span>
+                          <span className="sr-only" aria-live="polite">
+                            {copied ? t.copied : ""}
+                          </span>
                         </button>
                       )}
                       <a

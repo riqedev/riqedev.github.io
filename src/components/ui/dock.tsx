@@ -10,6 +10,7 @@ import {
 import type { MotionProps } from "motion/react"
 
 import { cn } from "@/lib/utils"
+import { SPRING_POINTER } from "@/lib/motion"
 
 export interface DockProps extends VariantProps<typeof dockVariants> {
   className?: string
@@ -126,11 +127,8 @@ const DockIcon = ({
     [size, targetSize, size]
   )
 
-  const scaleSize = useSpring(sizeTransform, {
-    mass: 0.1,
-    stiffness: 150,
-    damping: 12,
-  })
+  // Resorte crítico: sigue al puntero sin rebote ni cola (el original de Magic UI, ζ ≈ 1.55, asentaba lento).
+  const scaleSize = useSpring(sizeTransform, SPRING_POINTER)
 
   return (
     <motion.div
@@ -138,7 +136,6 @@ const DockIcon = ({
       style={{ width: scaleSize, height: scaleSize, padding }}
       className={cn(
         "flex aspect-square cursor-pointer items-center justify-center rounded-full",
-        disableMagnification && "hover:bg-muted-foreground transition-colors",
         className
       )}
       {...props}

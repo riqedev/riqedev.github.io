@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type PointerEvent } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { FolderGit2, ArrowUpRight, Code2 } from "lucide-react";
+import { AnimatePresence } from "motion/react";
+import { FolderGit2 } from "lucide-react";
 import { projectsData } from "@/types/generalTypes";
 import { ProjectModal } from "@/components/shared/ProjectModal";
 import { TerminalCard } from "@/components/shared/TerminalCard";
@@ -8,7 +9,8 @@ import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { HUDFrame } from "@/components/shared/HUDFrame";
 import { HUDHeader, HUDFooter } from "@/components/shared/HUDBar";
 import { Chip } from "@/components/shared/hud";
-import { stagger } from "@/lib/motion";
+import { DURATION, EASE_OUT, stagger } from "@/lib/motion";
+import { fileNumber, pad4 } from "@/lib/playback";
 import { useCopy, type Localized } from "@/lib/i18n";
 import { useFirstVisit } from "@/hooks/useFirstVisit";
 
@@ -46,6 +48,10 @@ export const Work = () => {
     if ((location.state as { open?: string } | null)?.open) navigate(".", { replace: true, state: null });
   }, [location.state, navigate]);
   const [activeCategory, setActiveCategory] = useState<Category | null>(null);
+  // Tras el primer filtro, las cards que vuelven entran sin el stagger de la carga.
+  const [filtered, setFiltered] = useState(false);
+  // Toma bajo el puntero o con foco: el HUD muestra su número de archivo, como la vista índice de la cámara.
+  const [hovered, setHovered] = useState<number | null>(null);
 
   const counts = useMemo(() => {
     const map = new Map<Category, number>();
@@ -68,6 +74,17 @@ export const Work = () => {
   // Las cards entran con stagger solo la primera vez en la sesión.
   const first = useFirstVisit("work");
 
+  const filterBy = (cat: Category | null) => {
+    setActiveCategory(cat);
+    setFiltered(true);
+    setHovered(null);
+  };
+
+  // Solo puntero fino: en táctil el "hover" llega con el tap y quedaría pegado (y el footer ni se ve en móvil).
+  const readout = (idx: number | null) => (e: PointerEvent) => {
+    if (e.pointerType !== "touch") setHovered(idx);
+  };
+
   return (
     <HUDFrame
       header={
@@ -82,7 +99,20 @@ export const Work = () => {
           }
         />
       }
-      footer={<HUDFooter left="ROLL 01" right="[ 100% ]" />}
+      footer={
+        <HUDFooter
+          left="ROLL 01"
+          right={
+            hovered !== null ? (
+              <span className="text-hud-strong">
+                {fileNumber(hovered)} <span className="text-hud-faint">/ {pad4(filteredProjects.length)}</span>
+              </span>
+            ) : (
+              "[ 100% ]"
+            )
+          }
+        />
+      }
     >
       <div className="relative z-10 flex h-full w-full max-w-400 flex-col gap-4 px-4 pt-24 pb-28 md:px-8">
         <div className="flex shrink-0 items-end justify-between gap-4 border-b border-border/60 pb-4">
@@ -106,11 +136,11 @@ export const Work = () => {
         <div className="shrink-0">
           <ScrollArea className="w-full">
             <div role="group" aria-label={t.filter} className="flex items-center gap-1.5 pb-2">
-              <Chip active={activeCategory === null} onClick={() => setActiveCategory(null)}>
+              <Chip active={activeCategory === null} onClick={() => filterBy(null)}>
                 ALL {projectsData.length}
               </Chip>
               {visibleCategories.map((cat) => (
-                <Chip key={cat} active={activeCategory === cat} onClick={() => setActiveCategory(cat)}>
+                <Chip key={cat} active={activeCategory === cat} onClick={() => filterBy(cat)}>
                   {cat} {counts.get(cat) ?? 0}
                 </Chip>
               ))}
@@ -125,50 +155,54 @@ export const Work = () => {
               <span className="font-mono text-xs text-hud">[ NO MATCH IN ROLL ]</span>
               <button
                 type="button"
-                onClick={() => setActiveCategory(null)}
+                onClick={() => filterBy(null)}
                 className="osd text-[10px] text-muted-foreground hover:text-foreground"
               >
                 Reset filter
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-4 pb-12 sm:grid-cols-2 md:gap-5 lg:grid-cols-3 xl:grid-cols-4">
-              {filteredProjects.map((project, idx) => (
-                <TerminalCard
-                  key={project.title}
-                  title={project.title}
-                  icon={Code2}
-                  delay={stagger(idx)}
-                  enter={first}
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => setSelectedIndex(idx)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      setSelectedIndex(idx);
-                    }
-                  }}
-                  className="h-64 cursor-pointer outline-none hover:border-foreground/25 hover:shadow-(--shadow-card-hover) focus-visible:ring-2 focus-visible:ring-ring/60 md:h-72"
-                >
-                  <div className="relative h-full w-full">
-                    <div className="absolute inset-0 overflow-hidden bg-muted">
-                      <img
-                        src={project.imageUrl}
-                        alt=""
-                        loading="lazy"
-                        decoding="async"
-                        className="h-full w-full object-cover transition-transform duration-500 ease-(--ease-out) group-hover/card:scale-[1.03]"
-                      />
-                      <div className="absolute inset-x-0 bottom-0 h-1/2 bg-linear-to-t from-black/70 to-transparent" />
-                    </div>
-
-                    <div className="absolute inset-0 flex flex-col justify-between p-4">
-                      <div className="self-end rounded-full bg-background/80 p-1.5 text-foreground opacity-0 shadow-sm backdrop-blur-md transition-opacity duration-200 group-hover/card:opacity-100 group-focus-visible/card:opacity-100">
-                        <ArrowUpRight size={14} aria-hidden="true" />
+            // `relative`: popLayout saca de flujo las cards que salen y las posiciona contra este contenedor.
+            <div className="relative grid grid-cols-1 gap-4 pb-12 sm:grid-cols-2 md:gap-5 lg:grid-cols-3 xl:grid-cols-4">
+              {/* Al filtrar, las cards que quedan se reacomodan con un resorte crítico (se ve qué cambió en vez
+                  de un salto) y las que salen se van rápido. En la carga, el stagger solo la primera visita. */}
+              <AnimatePresence mode="popLayout" initial={first}>
+                {filteredProjects.map((project, idx) => (
+                  <TerminalCard
+                    key={project.title}
+                    title={project.title}
+                    layout="position"
+                    pressable
+                    delay={filtered ? 0 : stagger(idx)}
+                    exit={{ opacity: 0, scale: 0.96, transition: { duration: DURATION.ui, ease: EASE_OUT } }}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => setSelectedIndex(idx)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        setSelectedIndex(idx);
+                      }
+                    }}
+                    onPointerEnter={readout(idx)}
+                    onPointerLeave={readout(null)}
+                    onFocus={() => setHovered(idx)}
+                    onBlur={() => setHovered(null)}
+                    className="h-64 cursor-pointer outline-none hover:border-foreground/25 hover:shadow-(--shadow-card-hover) focus-visible:ring-2 focus-visible:ring-ring/60 md:h-72"
+                  >
+                    <div className="relative h-full w-full">
+                      <div className="absolute inset-0 overflow-hidden bg-muted">
+                        <img
+                          src={project.imageUrl}
+                          alt=""
+                          loading="lazy"
+                          decoding="async"
+                          className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover/card:scale-[1.03]"
+                        />
+                        <div className="absolute inset-x-0 bottom-0 h-1/2 bg-linear-to-t from-black/70 to-transparent" />
                       </div>
 
-                      <div className="flex flex-wrap gap-1.5">
+                      <div className="absolute inset-x-4 bottom-4 flex flex-wrap gap-1.5">
                         {project.tags.slice(0, 2).map((tag) => (
                           <span
                             key={tag}
@@ -181,9 +215,9 @@ export const Work = () => {
                         <span className="sr-only">, {t.details}</span>
                       </div>
                     </div>
-                  </div>
-                </TerminalCard>
-              ))}
+                  </TerminalCard>
+                ))}
+              </AnimatePresence>
 
               {showPlaceholder && (
                 <div
