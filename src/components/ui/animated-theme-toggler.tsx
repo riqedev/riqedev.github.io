@@ -83,7 +83,8 @@ export const AnimatedThemeToggler = ({ className, duration = 400, ref, ...props 
         void toggleTheme();
       }}
     >
-      {isDark ? <Sun className="size-4" /> : <Moon className="size-4" />}
+      {/* Mismo tamaño que los demás glifos del dock (antes 16 px contra 20). */}
+      {isDark ? <Sun className="size-4 md:size-5" /> : <Moon className="size-4 md:size-5" />}
     </Button>
   );
 };

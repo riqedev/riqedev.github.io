@@ -212,7 +212,9 @@ Las ventanas usan la utilidad `.window`: cuerpo plano `--card`, filo de 1px (`--
 
 ### Materiales
 
-El dock es la única superficie translúcida: `bg-card/75 backdrop-blur-xl backdrop-saturate-150`. Con `prefers-reduced-transparency` pasa a sólido (`[data-material]`).
+El dock es la única superficie translúcida: `bg-card/75 backdrop-blur-xl backdrop-saturate-150`, con el mismo filo (`--window-border`) y sombra (`--shadow-window`) que las ventanas. Con `prefers-reduced-transparency` pasa a sólido (`[data-material]`).
+
+**El dock no se mueve bajo el puntero.** La magnificación de Magic UI se quitó (2026-12-06): ensanchaba los huecos sin agrandar los íconos (el dock pasaba de 443 a 491 px y los íconos se corrían hasta 17 px mientras se apuntaba). Un blanco que se mueve hace errar el clic, y la versión "de verdad" (íconos que crecen) es el adorno más visto de los portfolios con Magic UI. Responde con un recuadro de hover estable (`foreground/6%`, igual en los dos temas) y la presión de `.pressable`. Todos los glifos a 20px en md (el sol/luna del tema estaba en 16).
 
 ---
 
@@ -231,7 +233,7 @@ El dock es la única superficie translúcida: `bg-card/75 backdrop-blur-xl backd
 | `--duration-power-on` | 400ms | Encendido de la luz de la marca (transición de `fill`), al confirmar el foco del hero |
 | `animate-blink` | 1s, `steps(1)` | Cursor de terminal: encendido y apagado, sin fundido |
 | `SPRING` | crítico, `visualDuration` 0.35 | Reacomodos que muestran qué cambió (filtro de Work), deslizar en PLAYBACK |
-| `SPRING_POINTER` | crítico, `visualDuration` 0.2 | Lo que sigue al puntero (magnificación del dock) |
+| `SPRING_POINTER` | crítico, `visualDuration` 0.2 | Lo que sigue al puntero. Hoy sin uso visible: el dock ya no se magnifica |
 | `PRESS_SCALE` | 0.985 | Presión de superficies grandes (cards). Los botones usan 0.97 (`.pressable`) |
 | PLAYBACK (View Transition) | 360 / 260ms | La captura viaja card → modal con `--ease-drawer`; la raíz funde con `--ease-out` |
 
@@ -250,7 +252,7 @@ Los tokens viven en `src/index.css` (CSS) y `src/lib/motion.ts` (motion/react).
 - Stagger de 30–80ms, no uniforme (`stagger(i)`).
 - **El texto principal de la vista no espera a otra animación.** Lighthouse toma como LCP el bloque de texto más grande (en el Home, el rol bajo el nombre), y un elemento con opacidad 0 no cuenta hasta que aparece: encadenarlo con `delay` detrás del focus pull subió el LCP móvil ~0.9s. Entra junto con el momento hero; `delay` y stagger, solo para lo secundario.
 - Tooltips: un solo `TooltipProvider` por grupo (350ms de delay, los vecinos abren al instante).
-- Con `prefers-reduced-motion`: sin desplazamientos, pulsos ni desenfoque; el foco aparece ya confirmado. El dock no se magnifica y el PLAYBACK no viaja desde la card.
+- Con `prefers-reduced-motion`: sin desplazamientos, pulsos ni desenfoque; el foco aparece ya confirmado. El PLAYBACK no viaja desde la card. (El dock ya no se magnifica en ningún caso.)
 
 ---
 
