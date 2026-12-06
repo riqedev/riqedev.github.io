@@ -318,7 +318,8 @@ export const Profile = () => {
               enter={first}
             >
               <div className="grid h-full gap-8 p-6 md:p-8 xl:grid-cols-[minmax(0,1fr)_12rem] xl:gap-8 2xl:grid-cols-[minmax(0,1fr)_15rem] 2xl:gap-10 2xl:p-10">
-                {/* Si la fila es más alta que el README, la frase y el botón bajan al pie en vez de dejar un hueco. */}
+                {/* Se lee de corrido, como un documento: si la fila es más alta, el aire queda al pie de la ventana y no
+                    entre el párrafo y la frase (antes la frase y el botón bajaban al pie y dejaban un hueco en 2K). */}
                 <div className="flex max-w-[64ch] flex-col">
                   <div className="flex items-center gap-4">
                     <img
@@ -334,10 +335,14 @@ export const Profile = () => {
                     </div>
                   </div>
                   <div className="mt-5 text-sm leading-relaxed text-muted-foreground md:text-base 2xl:mt-6 2xl:text-lg">{t.intro}</div>
-                  {/* La frase de la marca (riqe-brand: concepto de riqedev), dicha por él, y la única entrada a la bio
-                      completa. Antes había otra en la barra de la ventana: dos botones para lo mismo. */}
-                  <div className="mt-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 lg:mt-auto lg:pt-5">
-                    <p className="text-base font-semibold tracking-tight text-foreground md:text-lg 2xl:text-xl">{t.brand}</p>
+                  {/* La frase de la marca (riqe-brand: concepto de riqedev), como la cita (`>`) de un README renderizado:
+                      sigue al párrafo, en peso regular y apenas más clara que la prosa. En semibold y empujada al pie
+                      competía con el "Hola, soy Enrique" como un segundo título. */}
+                  <p className="mt-5 border-l-2 border-foreground/20 pl-4 text-sm leading-relaxed text-foreground/80 md:text-base 2xl:mt-6 2xl:text-lg">
+                    {t.brand}
+                  </p>
+                  {/* La única entrada a la bio completa (antes había otra en la barra de la ventana: dos para lo mismo). */}
+                  <div className="mt-6 flex 2xl:mt-8">
                     <button
                       type="button"
                       onClick={() => setShowBio(true)}

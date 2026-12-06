@@ -107,13 +107,17 @@ export const ProjectModal = ({ projects, index, onIndexChange, onClose, animated
       <DialogContent
         showCloseButton={false}
         animated={animated}
-        className="flex max-h-[88dvh] flex-col gap-0 overflow-hidden rounded-2xl border-border bg-card p-0 sm:max-w-6xl md:h-[72vh] md:flex-row"
+        // Ventana del sitio (filo y sombra de `.window`). En lg el modal mide lo que la toma: el panel es 4:3 como las
+        // capturas y la columna de info toma ese alto. Antes el alto salía de 72vh y en 2K la toma ocupaba la mitad
+        // del panel, con franjas negras de 250px arriba y abajo.
+        className="flex max-h-[88dvh] flex-col gap-0 overflow-hidden rounded-xl border-(--window-border) bg-card p-0 shadow-(--shadow-window) sm:max-w-2xl lg:w-auto lg:max-w-none lg:max-h-none lg:flex-row"
       >
-        {/* PLAYBACK: imagen. El nombre de la View Transition va en el panel entero (captura + velos + OSD): viaja
-            desde el encuadre de la card y lo de encima se funde durante el viaje, sin aparecer de golpe al final. */}
+        {/* PLAYBACK: imagen. El nombre de la View Transition va en el panel entero (captura + velo + OSD): viaja
+            desde el encuadre de la card (también 4:3, así el viaje es una escala pura, sin deformarse) y lo de
+            encima se funde durante el viaje. Ancho tope 960px, el de las capturas: más grande se ablandan. */}
         <div
           style={{ viewTransitionName: transitionName }}
-          className="relative aspect-[4/3] shrink-0 overflow-hidden bg-black select-none max-md:max-h-[36dvh] md:aspect-auto md:h-full md:w-[62%]"
+          className="relative aspect-[4/3] shrink-0 overflow-hidden bg-black select-none max-lg:max-h-[45dvh] lg:w-[min(960px,calc(80dvh*4/3),calc(92vw-24rem))] xl:w-[min(960px,calc(80dvh*4/3),calc(92vw-26rem))]"
         >
           <motion.div
             drag={total > 1 ? "x" : false}
@@ -129,14 +133,14 @@ export const ProjectModal = ({ projects, index, onIndexChange, onClose, animated
               decoding="async"
               draggable={false}
               data-playback-shot=""
-              // La toma entera, como la muestra la cámara en reproducción: si el panel no es 4:3, quedan franjas negras
-              // y el OSD va en ellas. Antes se recortaba (cover) y en un 14" se perdía un cuarto del ancho.
+              // La toma entera, como la muestra la cámara en reproducción. El panel ya es 4:3; `contain` cubre una captura
+              // de otra proporción y el móvil bajo, donde el panel tiene alto tope.
               className="pointer-events-none h-full w-full object-contain"
             />
           </motion.div>
-          {/* Velos solo en los bordes, donde va el OSD: la captura se ve con su color, sin una sombra encima. */}
+          {/* Velo solo arriba, donde va el OSD: la captura se ve con su color, sin una sombra encima. Abajo ya no hay
+              tags: repetían el Stack de la columna de al lado. */}
           <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-linear-to-b from-black/50 to-transparent" />
-          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-linear-to-t from-black/55 to-transparent" />
 
           <div className="osd pointer-events-none absolute inset-x-5 top-5 flex items-center justify-between text-[10px] text-white/80 md:inset-x-7 md:top-6">
             <span className="flex items-center gap-1.5">
@@ -156,20 +160,12 @@ export const ProjectModal = ({ projects, index, onIndexChange, onClose, animated
             </span>
           </div>
 
-          <div className="pointer-events-none absolute bottom-5 left-5 flex flex-wrap gap-1.5 md:bottom-6 md:left-7">
-            {project.tags.slice(0, 3).map((tag) => (
-              <span
-                key={tag}
-                className="osd rounded-xs border border-white/15 bg-black/50 px-1.5 py-0.5 text-[9px] text-white/90 backdrop-blur-md"
-              >
-                {tag}
-              </span>
-            ))}
-          </div>
         </div>
 
-        {/* INFO */}
-        <div className="flex min-h-0 flex-1 flex-col border-t border-border md:border-t-0 md:border-l">
+        {/* INFO. En lg la columna no aporta alto (el contenido va en absoluto): la fila mide lo que la toma y lo que
+            no cabe se recorre adentro. */}
+        <div className="flex min-h-0 flex-1 flex-col border-t border-border lg:relative lg:w-96 lg:flex-none lg:border-t-0 lg:border-l xl:w-104">
+        <div className="flex min-h-0 flex-1 flex-col lg:absolute lg:inset-0">
           <div className="flex shrink-0 items-start justify-between gap-4 border-b border-border p-5 md:p-6">
             <DialogTitle className="text-2xl font-semibold tracking-tight md:text-3xl">
               {project.title}
@@ -210,7 +206,7 @@ export const ProjectModal = ({ projects, index, onIndexChange, onClose, animated
 
           <div className="flex shrink-0 flex-col gap-3 border-t border-border p-5 md:p-6">
             {(showLive || repoUrl) && (
-              <div className="flex flex-col gap-2 sm:flex-row">
+              <div className="flex gap-2">
                 {showLive && liveUrl && (
                   <Button asChild className="pressable flex-1">
                     <a href={liveUrl} target="_blank" rel="noreferrer">
@@ -250,6 +246,7 @@ export const ProjectModal = ({ projects, index, onIndexChange, onClose, animated
               </div>
             )}
           </div>
+        </div>
         </div>
       </DialogContent>
     </Dialog>
