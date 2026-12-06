@@ -149,7 +149,7 @@ const CommandMenuDialog = ({
             (e.currentTarget as HTMLElement | null)?.focus();
           }
         }}
-        className="top-[18dvh] translate-y-0 gap-0 overflow-hidden rounded-2xl border-border bg-card p-0 shadow-2xl sm:max-w-xl"
+        className="gap-0 overflow-hidden rounded-2xl border-border bg-card p-0 shadow-2xl sm:max-w-xl"
       >
         <DialogTitle className="sr-only">{t.title}</DialogTitle>
         <DialogDescription className="sr-only">
@@ -164,7 +164,9 @@ const CommandMenuDialog = ({
             <span className="text-hud-faint">riqedev</span>
           </div>
           <CommandInput placeholder={t.placeholder} />
-          <CommandList>
+          {/* Alto fijo: centrado en la pantalla, el menú no salta mientras se filtra (con max-h, cada letra
+              cambiaba su alto y lo movía arriba y abajo). */}
+          <CommandList className="h-[min(56dvh,400px)] max-h-none">
             <CommandEmpty>[ NO MATCH ]</CommandEmpty>
 
             <CommandGroup heading={t.goTo}>

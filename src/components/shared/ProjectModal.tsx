@@ -107,8 +107,12 @@ export const ProjectModal = ({ projects, index, onIndexChange, onClose, animated
         animated={animated}
         className="flex max-h-[88dvh] flex-col gap-0 overflow-hidden rounded-2xl border-border bg-card p-0 sm:max-w-6xl md:h-[72vh] md:flex-row"
       >
-        {/* PLAYBACK: imagen */}
-        <div className="relative aspect-video shrink-0 overflow-hidden bg-muted select-none max-md:max-h-[26dvh] md:aspect-auto md:h-full md:w-[60%]">
+        {/* PLAYBACK: imagen. El nombre de la View Transition va en el panel entero (captura + velos + OSD): viaja
+            desde el encuadre de la card y lo de encima se funde durante el viaje, sin aparecer de golpe al final. */}
+        <div
+          style={{ viewTransitionName: transitionName }}
+          className="relative aspect-video shrink-0 overflow-hidden bg-muted select-none max-md:max-h-[26dvh] md:aspect-auto md:h-full md:w-[60%]"
+        >
           <motion.div
             drag={total > 1 ? "x" : false}
             dragMomentum={false}
@@ -123,11 +127,12 @@ export const ProjectModal = ({ projects, index, onIndexChange, onClose, animated
               decoding="async"
               draggable={false}
               data-playback-shot=""
-              style={{ viewTransitionName: transitionName }}
               className="pointer-events-none h-full w-full object-cover"
             />
           </motion.div>
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-linear-to-b from-black/55 via-transparent to-black/70" />
+          {/* Velos solo en los bordes, donde va el OSD: la captura se ve con su color, sin una sombra encima. */}
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-linear-to-b from-black/50 to-transparent" />
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-linear-to-t from-black/55 to-transparent" />
 
           <div className="osd pointer-events-none absolute inset-x-5 top-5 flex items-center justify-between text-[10px] text-white/80 md:inset-x-7 md:top-6">
             <span className="flex items-center gap-1.5">
@@ -165,12 +170,8 @@ export const ProjectModal = ({ projects, index, onIndexChange, onClose, animated
             </DialogPrimitive.Close>
           </div>
 
-          {/* Safari no resuelve el h-full del viewport dentro de un ítem flex de alto indefinido (el modal solo
-              tiene max-h en móvil): el viewport crecía con el contenido y tapaba los CTA. Con el root como columna
-              flex, el alto lo reparte flexbox y no depende de un porcentaje. */}
-          <ScrollArea
-            fade
-            className="flex min-h-0 flex-1 flex-col [&>[data-slot=scroll-area-viewport]]:h-auto [&>[data-slot=scroll-area-viewport]]:min-h-0 [&>[data-slot=scroll-area-viewport]]:flex-1">
+          {/* El modal solo tiene max-h en móvil: el ScrollArea reparte su alto con flexbox (ver ui/scroll-area). */}
+          <ScrollArea hint className="min-h-0 flex-1">
             <div className="space-y-7 p-5 md:p-6">
               <section>
                 <h3 className="osd mb-2 text-[10px] text-hud">{t.overview}</h3>

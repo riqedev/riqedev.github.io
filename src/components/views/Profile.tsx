@@ -1,10 +1,9 @@
-import { useRef, useState, type ReactNode } from "react";
+import { Fragment, useRef, useState, type ReactNode } from "react";
 import { motion } from "motion/react";
-import { Cpu, User, ArrowUpRight, Award, Maximize2 } from "lucide-react";
+import { ArrowUpRight, Maximize2 } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Button } from "@/components/ui/button";
 import { certifications } from "@/types/generalTypes";
-import { TerminalCard } from "@/components/shared/TerminalCard";
+import { Prompt, TerminalCard } from "@/components/shared/TerminalCard";
 import { Terminal, AnimatedSpan, TypingAnimation } from "@/components/ui/terminal";
 import { BioPopup } from "@/components/shared/BioPopup";
 import { HUDFrame } from "@/components/shared/HUDFrame";
@@ -17,36 +16,44 @@ import { useFirstVisit } from "@/hooks/useFirstVisit";
 import { useLocale, type Localized } from "@/lib/i18n";
 import { CHANNELS, FLICKR } from "@/lib/channels";
 
-const EXPERIENCE_LOGS: { timestamp: string; level: string; msg: string; details: Localized; status: string }[] = [
+interface LogEntry {
+  /** Mes de inicio y de término (`YYYY-MM`). Sin `to`, sigue en curso. */
+  from: string;
+  to?: string;
+  role: string;
+  org: string;
+  details: Localized;
+}
+
+const EXPERIENCE_LOGS: LogEntry[] = [
   {
-    timestamp: "2022-10 / 2022-12",
-    level: "LOG",
-    msg: "Consultant @ DIRITT UCT",
+    from: "2022-10",
+    to: "2022-12",
+    role: "Consultant",
+    org: "DIRITT UCT",
     details: {
       es: "Talleres de innovación para estudiantes de enseñanza media. Prototipado de apps móviles con foco educativo.",
       en: "Innovation workshops for secondary students. Mobile app prototyping with an educational focus.",
     },
-    status: "COMPLETED",
   },
   {
-    timestamp: "2023-01 / 2023-04",
-    level: "LOG",
-    msg: "Dev Jr @ Kimval Ingeniería",
+    from: "2023-01",
+    to: "2023-04",
+    role: "Dev Jr",
+    org: "Kimval Ingeniería",
     details: {
       es: "Plataforma de teleconsulta médica. Full-stack: Java, SQL, ZK Framework.",
       en: "Medical teleconsultation platform. Full-stack: Java, SQL, ZK Framework.",
     },
-    status: "COMPLETED",
   },
   {
-    timestamp: "2023-08 / present",
-    level: "INFO",
-    msg: "Software Engineer @ CTR",
+    from: "2023-08",
+    role: "Software Engineer",
+    org: "CTR",
     details: {
       es: "Plataformas IoT de punta a punta: portal web en React, apps Android en React Native para equipos en terreno, dashboards de monitoreo en Grafana sobre Zabbix y backends en Python y Node.js.",
       en: "End-to-end IoT platforms: React web portal, React Native Android apps for field teams, Grafana monitoring dashboards on Zabbix, and Python and Node.js backends.",
     },
-    status: "RUNNING",
   },
 ];
 
@@ -69,10 +76,10 @@ const TOOLING_STACK = ["TailwindCSS", "Motion", "Vite", "Expo", "Figma", "Git", 
 
 const BLOG_URL = CHANNELS.find((c) => c.label === "Blog")?.href;
 
-/** Hobbies como palabras, no pictogramas. Los que tienen dónde verse llevan el sitio; Mech Keebs es una tecla. */
-const HOBBIES: { label: Localized; href?: string; site?: string; keycap?: boolean }[] = [
+/** Hobbies como palabras, no pictogramas. Los que tienen dónde verse dicen a qué sitio llevan. */
+const HOBBIES: { label: Localized; href?: string; site?: string }[] = [
   { label: { es: "Fotografía", en: "Photography" }, href: FLICKR.href, site: "Flickr" },
-  { label: { es: "Mech Keebs", en: "Mech Keebs" }, keycap: true },
+  { label: { es: "Mech Keebs", en: "Mech Keebs" } },
   { label: { es: "Ciclismo", en: "Cycling" } },
   { label: { es: "Blog", en: "Blog" }, href: BLOG_URL, site: "riqedev-blog" },
 ];
@@ -83,8 +90,6 @@ const COPY: Localized<{
   intro: ReactNode;
   brand: string;
   offCode: string;
-  openBio: string;
-  openReadme: string;
   readMore: string;
 }> = {
   es: {
@@ -99,8 +104,6 @@ const COPY: Localized<{
     ),
     brand: "Diseño y construyo software hasta el último detalle.",
     offCode: "Fuera del código",
-    openBio: "Abrir bio completa",
-    openReadme: "Abrir README completo",
     readMore: "README completo",
   },
   en: {
@@ -115,24 +118,147 @@ const COPY: Localized<{
     ),
     brand: "I design and build software down to the last detail.",
     offCode: "Outside of code",
-    openBio: "Open full bio",
-    openReadme: "Open full README",
     readMore: "Full README",
   },
 };
 
-/** Tiempo en CTR desde 2023-08, calculado en vivo para que el log no envejezca. */
-const uptime = () => {
-  const start = new Date(2023, 7, 1);
-  const now = new Date();
-  const months = (now.getFullYear() - start.getFullYear()) * 12 + (now.getMonth() - start.getMonth());
-  return `${Math.floor(months / 12)}y ${months % 12}m`;
+const monthsBetween = (from: string, to: Date) => {
+  const [y, m] = from.split("-").map(Number);
+  return (to.getFullYear() - y) * 12 + (to.getMonth() + 1 - m);
 };
 
-const getCertIssuer = (link: string) => {
-  if (link.includes("udemy.com")) return "Udemy";
-  if (link.includes("efset.org")) return "EF SET";
-  return "Certificate";
+/** `3 mo` o `3y 4m`. Lo que sigue en curso se calcula en vivo para que el log no envejezca. */
+const span = ({ from, to }: LogEntry) => {
+  const months = to ? monthsBetween(from, new Date(`${to}-15`)) + 1 : monthsBetween(from, new Date());
+  return months < 12 ? `${months} mo` : `${Math.floor(months / 12)}y ${months % 12}m`;
+};
+
+const host = (url: string) => new URL(url).hostname.replace(/^www\./, "");
+
+/**
+ * Una entrada del log como un bloque de Warp: fechas y estado arriba, el cargo, el detalle. El bloque en curso
+ * lleva el filo y el tinte verde operativo (`--af`, el mismo significado que el ONLINE del HUD).
+ */
+const LogBlock = ({ log, locale }: { log: LogEntry; locale: "es" | "en" }) => {
+  const running = !log.to;
+  return (
+    <div
+      className={cn(
+        "relative border-t border-border/70 px-4 py-3 transition-colors duration-150 2xl:px-5 2xl:py-4",
+        running ? "bg-af/[0.06] hover:bg-af/[0.09]" : "hover:bg-foreground/[0.03]",
+      )}
+    >
+      {running && <span aria-hidden="true" className="absolute inset-y-0 left-0 w-0.5 bg-af" />}
+      <div className="flex items-center justify-between gap-3 text-[11px] tabular-nums 2xl:text-xs">
+        <span className="text-hud">
+          {log.from} → {log.to ?? "present"} <span className="text-hud-faint">· {span(log)}</span>
+        </span>
+        <span className={cn("osd flex items-center gap-1.5 text-[10px]", running ? "text-af" : "text-hud-faint")}>
+          {running && <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />}
+          {running ? "RUNNING" : "COMPLETED"}
+        </span>
+      </div>
+      <p className="mt-1 text-[13px] font-bold text-foreground 2xl:mt-1.5 2xl:text-sm">
+        {log.role} <span className="font-normal text-hud">@</span> {log.org}
+      </p>
+      <p className="mt-1 text-xs leading-normal whitespace-normal text-muted-foreground 2xl:text-[13px] 2xl:leading-relaxed">
+        {log.details[locale]}
+      </p>
+    </div>
+  );
+};
+
+/** Una lista de strings como valor de un arreglo JSON, con sus comas (sin coma colgando al final). */
+const jsonList = (items: string[]) =>
+  items.map((item, i) => (
+    <Fragment key={item}>
+      <span className="text-syntax-string">"{item}"</span>
+      {i < items.length - 1 && <span className="text-syntax-comment">, </span>}
+    </Fragment>
+  ));
+
+const key = (k: string) => (
+  <>
+    <span className="text-syntax-key">"{k}"</span>
+    <span className="text-syntax-comment">: </span>
+  </>
+);
+const punct = (c: string) => <span className="text-syntax-punct">{c}</span>;
+const comma = <span className="text-syntax-comment">,</span>;
+
+/** package.json, línea a línea. Los arreglos van en una sola línea lógica con ajuste suave, como en un editor. */
+const PACKAGE_LINES: { indent: number; code: ReactNode; wrap?: boolean }[] = [
+  { indent: 0, code: punct("{") },
+  { indent: 1, code: <>{key("name")}<span className="text-syntax-string">"riqedev"</span>{comma}</> },
+  { indent: 1, code: <>{key("role")}<span className="text-syntax-string">"Software Engineer"</span>{comma}</> },
+  { indent: 1, code: <>{key("dependencies")}{punct("[")}</> },
+  { indent: 2, code: jsonList(CORE_STACK), wrap: true },
+  { indent: 1, code: <>{punct("]")}{comma}</> },
+  { indent: 1, code: <>{key("devDependencies")}{punct("[")}</> },
+  { indent: 2, code: jsonList(TOOLING_STACK), wrap: true },
+  { indent: 1, code: punct("]") },
+  { indent: 0, code: punct("}") },
+];
+
+/**
+ * package.json abierto en un editor: números de línea, guías de sangría y barra de estado. La línea bajo el
+ * puntero se resalta y la barra dice dónde está (`Ln 5, Col 5`), igual que el HUD de Work dice qué toma miras.
+ */
+const PackageEditor = () => {
+  const [line, setLine] = useState<number | null>(null);
+  const active = line ?? 0;
+  return (
+    <div className="flex h-full flex-col">
+      <ScrollArea
+        hint
+        className="min-h-0 flex-1 before:pointer-events-none before:absolute before:inset-y-0 before:left-0 before:w-10 before:border-r before:border-border/60 before:bg-chrome/60"
+      >
+        <div className="py-2.5 font-mono text-xs leading-5 select-text 2xl:py-4 2xl:text-[13px] 2xl:leading-6" onPointerLeave={() => setLine(null)}>
+          {PACKAGE_LINES.map((l, i) => (
+            <div
+              key={i}
+              onPointerEnter={() => setLine(i)}
+              className={cn("relative flex transition-colors duration-100", line === i && "bg-foreground/[0.045]")}
+            >
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "w-10 shrink-0 pr-3 text-right text-[11px] tabular-nums transition-colors duration-100 select-none",
+                  line === i ? "text-foreground/80" : "text-hud-faint",
+                )}
+              >
+                {i + 1}
+              </span>
+              <span
+                className={cn("min-w-0 flex-1 pr-4 pl-3", l.wrap ? "whitespace-normal" : "whitespace-pre")}
+                style={{
+                  // Sangría de 2 espacios por nivel con sus guías verticales, como en el editor.
+                  paddingLeft: `calc(0.75rem + ${l.indent * 2}ch)`,
+                  backgroundImage: l.indent
+                    ? "repeating-linear-gradient(to right, var(--color-border) 0 1px, transparent 1px 2ch)"
+                    : undefined,
+                  backgroundSize: `${l.indent * 2}ch 100%`,
+                  backgroundPosition: "0.75rem 0",
+                  backgroundRepeat: "no-repeat",
+                }}
+              >
+                {l.code}
+              </span>
+            </div>
+          ))}
+        </div>
+      </ScrollArea>
+      <div className="flex h-7 shrink-0 items-center justify-between border-t border-border bg-chrome px-3 font-mono text-[10.5px] text-hud-faint tabular-nums">
+        <span>
+          Ln {active + 1}, Col {PACKAGE_LINES[active].indent * 2 + 1}
+        </span>
+        <span className="flex gap-3">
+          <span>UTF-8</span>
+          <span>JSON</span>
+        </span>
+      </div>
+    </div>
+  );
 };
 
 export const Profile = () => {
@@ -170,251 +296,180 @@ export const Profile = () => {
       {/* MAIN: el padding queda fuera del scroll (como en Work) para que en mobile el contenido
           se recorte entre el HUD y el dock en vez de pasar por debajo de ellos. */}
       <div className="relative z-10 flex h-full w-full max-w-400 flex-col pt-24 pb-28">
-      <div
-        ref={scrollRef}
-        className={cn(
-          "min-h-0 flex-1 px-4 md:px-8 flex flex-col lg:grid lg:grid-cols-12 gap-4 lg:gap-6 overflow-y-auto overscroll-contain max-lg:pb-12 lg:overflow-hidden",
-          edges.top && "max-lg:mask-t-from-[calc(100%-2rem)]",
-          edges.bottom && "max-lg:mask-b-from-[calc(100%-2.5rem)]",
-        )}
-      >
-        {/* COL 1: EXPERIENCE LOG */}
-        <motion.div
-          initial={first ? { y: 8, opacity: 0 } : false}
-          animate={{ y: 0, opacity: 1 }}
-          transition={{ duration: DURATION.modal, ease: EASE_OUT }}
-          className="lg:col-span-4 lg:h-full flex flex-col mb-4 lg:mb-0"
+        <div
+          ref={scrollRef}
+          className={cn(
+            "flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4 md:px-8",
+            edges.top && "mask-t-from-[calc(100%-2rem)]",
+            edges.bottom && "mask-b-from-[calc(100%-2.5rem)]",
+          )}
         >
-          <Terminal
-            title="career.log"
-            played={!first}
-            className="h-auto lg:h-full w-full max-w-none max-h-none lg:max-h-screen text-[11px] md:text-xs font-mono leading-relaxed"
-          >
-            <TypingAnimation duration={35} className="text-muted-foreground mb-4">&gt; tail -f /var/log/career.log</TypingAnimation>
-
-            {EXPERIENCE_LOGS.map((log, idx) => (
-              <div key={log.timestamp} className="mb-6">
-                <AnimatedSpan delay={1000 + idx * 800} className="text-hud">
-                  [{log.timestamp}] [{log.level}]
-                </AnimatedSpan>
-                <AnimatedSpan delay={1200 + idx * 800} className="text-foreground font-bold">
-                  ➜ {log.msg}
-                </AnimatedSpan>
-                <AnimatedSpan
-                  delay={1400 + idx * 800}
-                  className="text-muted-foreground pl-4 block mt-1 whitespace-normal wrap-break-word"
-                >
-                  Details: {log.details[locale]}
-                </AnimatedSpan>
-                <AnimatedSpan
-                  delay={1600 + idx * 800}
-                  className={`pl-4 block mt-1 ${
-                    log.status.includes("RUNNING") ? "text-af" : "text-hud"
-                  }`}
-                >
-                  &gt; Status: {log.status}
-                </AnimatedSpan>
-              </div>
-            ))}
-            <AnimatedSpan className="text-hud mt-2">
-              {`> uptime: ${uptime()} @ CTR`}
-            </AnimatedSpan>
-            <AnimatedSpan className="text-af mt-2">
-              <span>
-                &gt; <Cursor />
-              </span>
-            </AnimatedSpan>
-          </Terminal>
-        </motion.div>
-
-        {/* COL 2: DASHBOARD */}
-        <div className="lg:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6 lg:grid-rows-12 lg:h-full lg:overflow-hidden">
-          {/* README.md */}
-          <TerminalCard
-            title="README.md"
-            icon={User}
-            className="md:col-span-2 lg:row-span-6 relative group overflow-hidden"
-            delay={0.2}
-            enter={first}
-            headerAction={
-              <Button
-                variant="ghost"
-                size="icon"
-                className="pressable size-7 text-muted-foreground hover:text-foreground"
-                onClick={() => setShowBio(true)}
-                aria-label={t.openBio}
-                title={t.openReadme}
-              >
-                <Maximize2 size={14} />
-              </Button>
-            }
-          >
-            <ScrollArea fade className="lg:h-full p-6 md:p-8">
-              <div className="grid gap-8 lg:grid-cols-[minmax(0,64ch)_minmax(0,1fr)] lg:gap-10">
-                <div className="space-y-4">
+          {/* En lg, dos filas: arriba el README y el career.log (la fila toma el alto del más largo de los dos),
+              abajo package.json y licenses con el resto. La grilla tiene alto tope: en una pantalla 2K no se
+              estira, queda centrada con aire alrededor en vez de ventanas medio vacías. Si la pantalla es muy
+              baja, no se aplasta: se recorre entera. */}
+          <div className="flex flex-col gap-4 max-lg:pb-12 lg:my-auto lg:grid lg:min-h-152 lg:max-h-208 lg:flex-1 2xl:max-h-240 lg:grid-cols-12 lg:grid-rows-[auto_minmax(0,1fr)] lg:gap-5 2xl:gap-6">
+            {/* README.md */}
+            <TerminalCard
+              title="README.md"
+              glyph={<span className="text-info">#</span>}
+              className="lg:col-span-6 2xl:col-span-7"
+              delay={0.12}
+              enter={first}
+            >
+              <div className="grid h-full gap-8 p-6 md:p-8 xl:grid-cols-[minmax(0,1fr)_12rem] xl:gap-8 2xl:grid-cols-[minmax(0,1fr)_15rem] 2xl:gap-10 2xl:p-10">
+                {/* Si la fila es más alta que el README, la frase y el botón bajan al pie en vez de dejar un hueco. */}
+                <div className="flex max-w-[64ch] flex-col">
                   <div className="flex items-center gap-4">
                     <img
                       src="/profile/portrait.webp"
                       alt="Enrique"
-                      width={56}
-                      height={56}
-                      className="size-12 shrink-0 rounded-full ring-1 ring-border ring-offset-2 ring-offset-card md:size-14"
+                      width={64}
+                      height={64}
+                      className="size-14 shrink-0 rounded-full ring-1 ring-border ring-offset-2 ring-offset-card md:size-16 2xl:size-20"
                     />
-                    <div className="grid gap-1">
-                      <h2 className="text-xl font-semibold tracking-tight text-foreground md:text-2xl">{t.hello}</h2>
-                      <p className="font-mono text-[11px] text-hud">Software Engineer @ CTR // Chile</p>
+                    <div className="grid gap-1.5">
+                      <h2 className="text-2xl font-semibold tracking-tight text-foreground md:text-3xl 2xl:text-4xl">{t.hello}</h2>
+                      <p className="font-mono text-[11px] text-hud 2xl:text-xs">Software Engineer @ CTR // Chile</p>
                     </div>
                   </div>
-                  <div className="text-sm md:text-base text-muted-foreground leading-relaxed">{t.intro}</div>
-                  {/* La frase de la marca (riqe-brand: concepto de riqedev), dicha por él. El botón va en la misma
-                      línea: en un 14" con la barra del navegador (~880px de alto) así el README no se corta. */}
-                  <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-                  <p className="text-sm md:text-base leading-relaxed font-semibold tracking-tight text-foreground">{t.brand}</p>
-                  <button
-                    type="button"
-                    onClick={() => setShowBio(true)}
-                    className="osd pressable flex h-7 shrink-0 items-center gap-1.5 rounded-xs border border-border px-2.5 text-[10px] text-muted-foreground outline-none hover:border-foreground/30 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60"
-                  >
-                    <Maximize2 size={11} aria-hidden="true" />
-                    {t.readMore}
-                  </button>
+                  <div className="mt-5 text-sm leading-relaxed text-muted-foreground md:text-base 2xl:mt-6 2xl:text-lg">{t.intro}</div>
+                  {/* La frase de la marca (riqe-brand: concepto de riqedev), dicha por él, y la única entrada a la bio
+                      completa. Antes había otra en la barra de la ventana: dos botones para lo mismo. */}
+                  <div className="mt-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 lg:mt-auto lg:pt-5">
+                    <p className="text-base font-semibold tracking-tight text-foreground md:text-lg 2xl:text-xl">{t.brand}</p>
+                    <button
+                      type="button"
+                      onClick={() => setShowBio(true)}
+                      className="osd pressable flex h-7 shrink-0 items-center gap-1.5 rounded-md border border-border bg-muted/40 px-2.5 text-[10px] text-muted-foreground outline-none hover:border-foreground/30 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60"
+                    >
+                      <Maximize2 size={11} aria-hidden="true" />
+                      {t.readMore}
+                    </button>
                   </div>
                 </div>
 
-                <div className="pt-6 border-t border-border lg:pt-0 lg:border-t-0 lg:border-l lg:pl-8">
-                  <h3 className="osd text-[10px] text-hud mb-3">{t.offCode}</h3>
+                <div className="border-t border-border pt-6 xl:border-t-0 xl:border-l xl:pt-0 xl:pl-8 2xl:pl-10">
+                  <h3 className="osd mb-2 text-[10px] text-hud">{t.offCode}</h3>
                   <ul className="flex flex-col">
-                    {HOBBIES.map((h) => {
-                      const label = h.keycap ? (
-                        // Una tecla de verdad: al presionarla baja y su faldón desaparece (la base no se mueve).
-                        <span className="inline-flex h-7 cursor-default items-center rounded-md border border-border bg-card px-2.5 shadow-[0_2px_0_0_var(--color-border)] transition-[translate,box-shadow] duration-100 ease-out select-none active:translate-y-0.5 active:shadow-none">
-                          {h.label[locale]}
-                        </span>
-                      ) : (
-                        <span>{h.label[locale]}</span>
-                      );
-                      return (
-                        <li key={h.label.en} className="border-t border-border first:border-t-0">
-                          {h.href ? (
-                            <a
-                              href={h.href}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="group/item flex min-h-11 items-center justify-between gap-3 text-sm font-medium text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
-                            >
-                              {label}
-                              <span className="osd flex items-center gap-1 text-[10px] text-hud transition-colors group-hover/item:text-foreground">
-                                {h.site}
-                                <ArrowUpRight size={11} aria-hidden="true" />
-                              </span>
-                            </a>
-                          ) : (
-                            <div className="flex min-h-11 items-center text-sm font-medium text-foreground">{label}</div>
-                          )}
-                        </li>
-                      );
-                    })}
+                    {HOBBIES.map((h) => (
+                      <li key={h.label.en} className="border-t border-border first:border-t-0">
+                        {h.href ? (
+                          <a
+                            href={h.href}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="group/item flex min-h-10 items-center justify-between gap-3 text-sm font-medium text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+                          >
+                            <span>{h.label[locale]}</span>
+                            <span className="osd flex items-center gap-1 text-[10px] text-hud transition-colors group-hover/item:text-foreground">
+                              {h.site}
+                              <ArrowUpRight size={11} aria-hidden="true" />
+                            </span>
+                          </a>
+                        ) : (
+                          <div className="flex min-h-10 items-center text-sm font-medium text-foreground">
+                            {h.label[locale]}
+                          </div>
+                        )}
+                      </li>
+                    ))}
                   </ul>
                 </div>
               </div>
-            </ScrollArea>
+            </TerminalCard>
 
-          </TerminalCard>
-
-          {/* package.json */}
-          <TerminalCard
-            title="package.json"
-            icon={Cpu}
-            className="md:col-span-1 lg:row-span-6 relative overflow-hidden"
-            delay={0.3}
-            enter={first}
-          >
-            <ScrollArea fade className="lg:h-full p-6">
-              <div className="font-mono text-xs md:text-sm leading-relaxed select-text">
-                <span className="text-syntax-punct">{"{"}</span>
-
-                <div className="pl-4 mb-3">
-                  <div>
-                    <span className="text-syntax-key">"name"</span>
-                    <span className="text-syntax-comment">: </span>
-                    <span className="text-syntax-string">"riqedev"</span>
-                    <span className="text-syntax-comment">,</span>
-                  </div>
-                  <div>
-                    <span className="text-syntax-key">"role"</span>
-                    <span className="text-syntax-comment">: </span>
-                    <span className="text-syntax-string">"Software Engineer"</span>
-                    <span className="text-syntax-comment">,</span>
-                  </div>
+            {/* career.log: bloques de Warp. Tipea una vez por sesión; al volver aparece impreso. */}
+            <motion.div
+              initial={first ? { y: 8, opacity: 0 } : false}
+              animate={{ y: 0, opacity: 1 }}
+              transition={{ duration: DURATION.modal, ease: EASE_OUT }}
+              className="flex flex-col lg:col-span-6 2xl:col-span-5"
+            >
+              <Terminal
+                title="career.log"
+                glyph={<span className="text-af">›_</span>}
+                meta={`uptime ${span(EXPERIENCE_LOGS[EXPERIENCE_LOGS.length - 1])}`}
+                played={!first}
+                className="text-xs"
+              >
+                <div className="px-4 py-3 2xl:px-5 2xl:py-4">
+                  <Prompt path="~/career">
+                    <TypingAnimation
+                      duration={35}
+                      className="min-w-0 truncate text-xs"
+                      tokens={[
+                        { text: "tail", className: "font-bold text-syntax-string" },
+                        { text: " -f ", className: "text-syntax-punct" },
+                        { text: "/var/log/career.log", className: "text-foreground" },
+                      ]}
+                    >
+                      tail -f /var/log/career.log
+                    </TypingAnimation>
+                  </Prompt>
                 </div>
-
-                <div className="pl-4">
-                  <span className="text-syntax-comment italic mb-0.5 block">// Core Stack & Languages</span>
-                  <span className="text-syntax-key">"dependencies"</span>
-                  <span className="text-syntax-comment">:</span> <span className="text-syntax-punct">{"["}</span>
-                  <div className="pl-4 flex flex-wrap gap-x-3 gap-y-1">
-                    {CORE_STACK.map((tech) => (
-                      <span key={tech} className="text-syntax-string">
-                        "{tech}"<span className="text-syntax-comment">,</span>
-                      </span>
-                    ))}
-                  </div>
-                  <span className="text-syntax-punct">{"],"}</span>
-                </div>
-
-                <div className="pl-4 mt-2">
-                  <span className="text-syntax-comment italic mb-0.5 block">// Tools, Frameworks & UI</span>
-                  <span className="text-syntax-key">"devDependencies"</span>
-                  <span className="text-syntax-comment">:</span> <span className="text-syntax-punct">{"["}</span>
-                  <div className="pl-4 flex flex-wrap gap-x-3 gap-y-1">
-                    {TOOLING_STACK.map((tech) => (
-                      <span key={tech} className="text-syntax-string">
-                        "{tech}"<span className="text-syntax-comment">,</span>
-                      </span>
-                    ))}
-                  </div>
-                  <span className="text-syntax-punct">{"]"}</span>
-                </div>
-
-                <span className="text-syntax-punct">{"}"}</span>
-              </div>
-            </ScrollArea>
-
-          </TerminalCard>
-
-          {/* licenses.txt */}
-          <TerminalCard
-            title="licenses.txt"
-            icon={Award}
-            headerAction={<span className="font-mono text-[11px] text-hud-faint tabular-nums">{certifications.length} files</span>}
-            className="md:col-span-1 lg:row-span-6 relative overflow-hidden"
-            delay={0.4}
-            enter={first}
-          >
-            <ScrollArea fade className="lg:h-full p-0 [&_[data-slot=scroll-area-viewport]>div]:block!">
-              <div className="flex flex-col">
-                {certifications.map((cert) => (
-                  <a
-                    key={cert.certificationLink}
-                    href={cert.certificationLink}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex items-center justify-between p-3 border-b border-border hover:bg-muted/20 transition-colors group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/60"
-                  >
-                    <div className="flex flex-col gap-1 overflow-hidden">
-                      <span className="text-xs font-medium text-foreground truncate">{cert.name}</span>
-                      <span className="osd w-fit rounded-xs border border-border px-1.5 py-px text-[9px] text-hud">
-                        {getCertIssuer(cert.certificationLink)}
-                      </span>
-                    </div>
-                    <ArrowUpRight size={14} className="text-muted-foreground group-hover:text-foreground shrink-0 ml-2" />
-                  </a>
+                {EXPERIENCE_LOGS.map((log, idx) => (
+                  <AnimatedSpan key={log.from} delay={idx === 0 ? 160 : 260} className="block text-xs tracking-normal">
+                    <LogBlock log={log} locale={locale} />
+                  </AnimatedSpan>
                 ))}
-              </div>
-            </ScrollArea>
-          </TerminalCard>
+                {/* tail -f sigue escuchando: el cursor queda donde llegaría la próxima línea. */}
+                <AnimatedSpan delay={200} className="block border-t border-border/70 px-4 py-2 text-xs text-af 2xl:px-5 2xl:py-3">
+                  <Cursor />
+                </AnimatedSpan>
+              </Terminal>
+            </motion.div>
+
+            {/* package.json */}
+            <TerminalCard
+              title="package.json"
+              glyph={<span className="text-syntax-punct">{"{}"}</span>}
+              className="lg:col-span-5 lg:min-h-0"
+              delay={0.2}
+              enter={first}
+            >
+              <PackageEditor />
+            </TerminalCard>
+
+            {/* licenses.txt */}
+            <TerminalCard
+              title="licenses.txt"
+              glyph={<span className="text-hud">≡</span>}
+              meta={`${certifications.length} files`}
+              className="lg:col-span-7 lg:min-h-0"
+              delay={0.28}
+              enter={first}
+            >
+              <ScrollArea hint className="lg:h-full [&_[data-slot=scroll-area-viewport]>div]:block!">
+                <ul className="grid xl:grid-cols-2">
+                  {certifications.map((cert) => (
+                    <li key={cert.certificationLink} className="min-w-0 xl:odd:border-r xl:odd:border-border/70">
+                      {/* Cada fila dice a dónde lleva (el dominio), no solo una flecha. */}
+                      <a
+                        href={cert.certificationLink}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="group/row flex items-center justify-between gap-3 border-b border-border/70 px-4 py-3 transition-colors 2xl:px-5 2xl:py-3.5 duration-150 outline-none hover:bg-foreground/[0.03] focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-inset"
+                      >
+                        <span className="min-w-0">
+                          <span className="block truncate text-[13px] font-medium text-foreground 2xl:text-sm">{cert.name}</span>
+                          <span className="mt-0.5 block font-mono text-[10.5px] text-hud-faint">
+                            {host(cert.certificationLink)}
+                          </span>
+                        </span>
+                        <ArrowUpRight
+                          size={14}
+                          aria-hidden="true"
+                          className="shrink-0 text-hud-faint transition-[color,translate] duration-150 group-hover/row:translate-x-px group-hover/row:-translate-y-px group-hover/row:text-foreground"
+                        />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </ScrollArea>
+            </TerminalCard>
+          </div>
         </div>
-      </div>
       </div>
 
       <BioPopup open={showBio} onOpenChange={setShowBio} />

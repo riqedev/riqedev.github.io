@@ -16,11 +16,15 @@ export function useScrollEdges(ref: RefObject<HTMLElement | null>, enabled = tru
       setEdges((prev) => (prev.top === top && prev.bottom === bottom ? prev : { top, bottom }));
     };
     update();
+    // Las entradas (cards que suben 8px) desbordan un instante y al terminar no avisan: ni scroll ni resize.
+    // Sin esta segunda lectura, el difuminado de abajo quedaba puesto sobre un contenido que ya cabe.
+    const settle = setTimeout(update, 700);
     el.addEventListener("scroll", update, { passive: true });
     const ro = new ResizeObserver(update);
     ro.observe(el);
     for (const child of el.children) ro.observe(child);
     return () => {
+      clearTimeout(settle);
       el.removeEventListener("scroll", update);
       ro.disconnect();
     };

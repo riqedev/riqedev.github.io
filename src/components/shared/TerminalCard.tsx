@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import type { LucideIcon } from "lucide-react";
 import { motion, type HTMLMotionProps } from "motion/react";
 import { cn } from "@/lib/utils";
 import { DURATION, EASE_OUT, PRESS_SCALE, SPRING } from "@/lib/motion";
@@ -11,17 +10,70 @@ import { DURATION, EASE_OUT, PRESS_SCALE, SPRING } from "@/lib/motion";
  */
 export const WindowDots = ({ className }: { className?: string }) => (
   <div aria-hidden="true" className={cn("flex shrink-0 gap-1.5", className)}>
-    <span className="size-2 rounded-full bg-muted-foreground/25 transition-colors duration-200 group-hover/card:bg-rec group-focus-within/card:bg-rec" />
-    <span className="size-2 rounded-full bg-muted-foreground/25 transition-colors duration-200 group-hover/card:bg-warn group-focus-within/card:bg-warn" />
-    <span className="size-2 rounded-full bg-muted-foreground/25 transition-colors duration-200 group-hover/card:bg-af group-focus-within/card:bg-af" />
+    <span className="size-2.5 rounded-full bg-muted-foreground/20 transition-colors duration-200 group-hover/card:bg-rec group-focus-within/card:bg-rec" />
+    <span className="size-2.5 rounded-full bg-muted-foreground/20 transition-colors duration-200 group-hover/card:bg-warn group-focus-within/card:bg-warn" />
+    <span className="size-2.5 rounded-full bg-muted-foreground/20 transition-colors duration-200 group-hover/card:bg-af group-focus-within/card:bg-af" />
+  </div>
+);
+
+/**
+ * Barra de la ventana, a la manera de Warp: semáforos, la pestaña activa (que se funde con el cuerpo de la
+ * ventana, como una pestaña de verdad) y, a la derecha, metadatos o una acción. `glyph` es el tipo de archivo,
+ * con el color que le daría un editor (`{}` amarillo para JSON, `#` para Markdown…).
+ */
+export const WindowBar = ({
+  title,
+  glyph,
+  meta,
+  className,
+}: {
+  title: string;
+  glyph?: ReactNode;
+  meta?: ReactNode;
+  className?: string;
+}) => (
+  <div
+    className={cn(
+      "relative z-20 flex h-10 shrink-0 items-end gap-3 border-b border-border bg-chrome pr-3 pl-4",
+      className,
+    )}
+  >
+    <WindowDots className="mb-3.5" />
+    <div className="-mb-px flex h-8 min-w-0 items-center gap-2 rounded-t-lg border border-b-0 border-border bg-card px-3">
+      {glyph && (
+        <span aria-hidden="true" className="shrink-0 font-mono text-[11px] font-bold leading-none">
+          {glyph}
+        </span>
+      )}
+      <span className="truncate font-mono text-[11px] font-medium tracking-wide text-foreground/85">{title}</span>
+    </div>
+    {meta && <div className="mb-2.5 ml-auto flex shrink-0 items-center font-mono text-[10.5px] text-hud-faint">{meta}</div>}
+  </div>
+);
+
+/**
+ * Prompt de terminal con chips de contexto, como el de Warp: la carpeta en un chip y la flecha en verde
+ * operativo. Va antes de un comando o solo, con el cursor, cuando la terminal queda a la espera.
+ */
+export const Prompt = ({ path, children, className }: { path: string; children?: ReactNode; className?: string }) => (
+  <div className={cn("flex min-w-0 items-center gap-2 font-mono", className)}>
+    <span className="shrink-0 rounded-md border border-border bg-muted/50 px-1.5 py-px text-[10.5px] text-muted-foreground">
+      {path}
+    </span>
+    <span aria-hidden="true" className="shrink-0 text-af">
+      ❯
+    </span>
+    {children}
   </div>
 );
 
 interface TerminalCardProps extends HTMLMotionProps<"div"> {
   title: string;
   children: ReactNode;
-  icon?: LucideIcon;
-  headerAction?: ReactNode;
+  /** Tipo de archivo en la pestaña (ver `WindowBar`). */
+  glyph?: ReactNode;
+  /** Metadatos o acción a la derecha de la barra. */
+  meta?: ReactNode;
   delay?: number;
   /** Entra subiendo 8px. `false` cuando la vista ya se vio en la sesión (ver `useFirstVisit`). */
   enter?: boolean;
@@ -32,9 +84,9 @@ interface TerminalCardProps extends HTMLMotionProps<"div"> {
 export const TerminalCard = ({
   title,
   children,
-  icon: Icon,
+  glyph,
+  meta,
   className,
-  headerAction,
   delay = 0,
   enter = true,
   pressable = false,
@@ -52,23 +104,12 @@ export const TerminalCard = ({
         layout: SPRING,
       }}
       className={cn(
-        "group/card surface flex flex-col overflow-hidden rounded-xl border border-border transition-[border-color,box-shadow] duration-200",
+        "group/card window flex flex-col overflow-hidden rounded-xl transition-[border-color,box-shadow] duration-200",
         className,
       )}
       {...props}
     >
-      <div className="relative z-20 flex h-10 shrink-0 items-center justify-between gap-3 border-b border-border px-4">
-        <div className="flex min-w-0 items-center gap-3">
-          <WindowDots />
-          <div className="flex min-w-0 items-center gap-2 text-hud">
-            {Icon && <Icon size={13} className="shrink-0" aria-hidden="true" />}
-            <span className="truncate font-mono text-[11px] font-medium tracking-wide">{title}</span>
-          </div>
-        </div>
-
-        {headerAction && <div className="shrink-0">{headerAction}</div>}
-      </div>
-
+      <WindowBar title={title} glyph={glyph} meta={meta} />
       <div className="relative z-10 min-h-0 flex-1">{children}</div>
     </motion.div>
   );

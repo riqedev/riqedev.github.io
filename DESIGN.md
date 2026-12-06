@@ -57,7 +57,7 @@ No se tocan por Lighthouse:
 
 **Social card:** `public/og.png` (1200×630), generada desde `design/og.html`.
 
-**La frase en el sitio:** el README de Profile cierra con "Diseño y construyo software hasta el último detalle." (EN: "I design and build software down to the last detail."), dicha por él, en `font-semibold` y sin comillas: no es una cita, es la marca.
+**La frase en el sitio:** el README de Profile cierra con "Diseño y construyo software hasta el último detalle." (EN: "I design and build software down to the last detail."), dicha por él, en `font-semibold` y sin comillas: no es una cita, es la marca. Los hobbies de al lado van como texto plano (los que son link dicen a qué sitio llevan); "Mech Keebs" como tecla que se hundía se probó y Enrique la sacó: parecía un botón que no lleva a ninguna parte.
 
 ### Por qué esta marca (decisión 2026-11-17, preset R01 del laboratorio de wordmark, ya retirado)
 
@@ -90,8 +90,9 @@ Base neutral (shadcn neutral, sin tinte). El 95% de la interfaz son neutros; las
 
 | Token | Nombre | Uso | Dark | Light |
 | --- | --- | --- | --- | --- |
-| `--background` | Sensor | Fondo de toda vista | `oklch(0.145 0 0)` | `oklch(0.985 0.002 264)` |
-| `--card` | Body | Cards, diálogos, dock | `oklch(0.19 0 0)` | `oklch(1 0 0)` |
+| `--background` | Sensor | Fondo de toda vista | `oklch(0.135 0 0)` | `oklch(0.985 0.002 264)` |
+| `--card` | Body | Cuerpo de las ventanas, diálogos, dock | `oklch(0.185 0 0)` | `oklch(1 0 0)` |
+| `--chrome` | Barra | Barra de las ventanas y barras de estado: más hundida que el cuerpo, para que la pestaña activa se funda con él | `oklch(0.155 0 0)` | `oklch(0.965 0.002 264)` |
 | `--muted` | Grip | Superficies secundarias | `oklch(0.269 0 0)` | `oklch(0.96 0 0)` |
 | `--border` | Hairline | Bordes, divisores | `oklch(1 0 0 / 10%)` | `oklch(0.9 0 0)` |
 | `--muted-foreground` | Gris medio | Texto secundario | `oklch(0.72 0 0)` | `oklch(0.48 0 0)` |
@@ -122,7 +123,11 @@ Antes el HUD usaba `/40` y no se leía. **Todo token que se pinta como texto pas
 
 ### Sintaxis
 
-`--syntax-key`, `--syntax-string`, `--syntax-punct`, `--syntax-comment`. Tienen variante light propia (los amarillos/verdes fijos de antes desaparecían sobre blanco).
+`--syntax-key`, `--syntax-string`, `--syntax-punct`, `--syntax-comment`. Tienen variante light propia (los amarillos/verdes fijos de antes desaparecían sobre blanco). También colorean el tipo de archivo en la pestaña de cada ventana, como lo haría un editor: `{}` en `--syntax-punct` para JSON, `#` en `--info` para Markdown (lectura), `›_` en `--af` para el career.log (un proceso en curso), `⇄` en `--link` para transmission.log (canal abierto).
+
+### Escena
+
+El fondo es una escena, no un color: `scene-light` (luz principal que cae desde arriba + viñeta del lente) y `scene-grain` (grano del sensor, ruido estático en `overlay`), en `Viewfinder`. Tokens `--scene-key`, `--scene-vignette`, `--scene-grain` por tema. **Solo en el fondo:** las ventanas quedan lisas encima, y esa diferencia de material (escena con grano, ventanas planas) es la profundidad. Antes todo era el mismo gris plano y se leía chato.
 
 **Regla:** ningún componente usa colores de paleta crudos (`red-500`, `zinc-400`, `emerald-500`). Si hace falta un color nuevo, primero se agrega como token con un significado.
 
@@ -177,9 +182,14 @@ Headings con `text-wrap: balance`, párrafos con `text-wrap: pretty` (global en 
 | `Cursor` | `shared/hud.tsx` | Cursor de terminal `_`: parpadea encendido/apagado (`animate-blink`), sin fundido. Quieto con movimiento reducido |
 | Diálogos | `ui/dialog.tsx` | Entran en 200 ms y salen en 150 ms con `--ease-out`, desde 0.96. Al cerrar, el foco vuelve a lo que abrió el diálogo. `animated={false}` para el MENU |
 | `CommandMenu` | `layout/CommandMenu.tsx` | MENU (⌘K o botón del dock): secciones, proyectos, canales, tema. cmdk vía shadcn `command` adaptado. Sin animación al abrir ni al cerrar |
-| `TerminalCard` + `WindowDots` | `shared/TerminalCard.tsx` | Bloque base de Profile, Work, Contact. Semáforos grises en reposo. `enter` (entrada solo la primera visita), `pressable` (se hunde a 0.985 al presionarla) |
+| `TerminalCard` + `WindowBar` + `WindowDots` | `shared/TerminalCard.tsx` | Ventana a la manera de Warp: barra hundida (`--chrome`), semáforos grises en reposo y la **pestaña activa** que se funde con el cuerpo (`glyph` = tipo de archivo con su color, `title` en mono). `meta` a la derecha: metadatos con sentido (`uptime 3y 4m`, `8 files`, el número de archivo `100-0003` en Work), nunca un botón que repita otro. `enter` (entrada solo la primera visita), `pressable` (se hunde a 0.985) |
+| `Prompt` | `shared/TerminalCard.tsx` | Prompt con chip de carpeta (`~/career`) y `❯` en `--af`, antes de un comando resaltado (comando en `--syntax-string`, flags en `--syntax-punct`) o solo con el cursor cuando la terminal queda a la espera |
+| `Terminal` (career.log) | `ui/terminal.tsx` | Bloques de Warp: cada trabajo es un bloque con fechas, duración y estado arriba; el que sigue en curso lleva filo y tinte `--af` y `RUNNING`. `tail -f` sigue escuchando, así que al final no hay prompt sino el cursor donde llegaría la próxima línea. Tipea una vez por sesión (`played`) |
+| Editor (package.json) | `views/Profile.tsx` | Números de línea, guías de sangría, arreglos en una línea lógica con ajuste suave y barra de estado. La línea bajo el puntero se resalta y la barra dice `Ln 5, Col 5`. JSON válido: sin comentarios ni comas colgando |
+| `ScrollArea` | `ui/scroll-area.tsx` | Columna flex con el viewport en `flex-1` (nunca `height: 100%`: dentro de algo con solo `max-h` no resuelve y el contenido quedaba cortado sin scroll). La barra se ve siempre que haya qué recorrer. `fade` difumina el borde que corta contenido (arriba y abajo); `hint` suma la pastilla `MORE ↓` en la esquina inferior mientras queda contenido abajo |
 | `ProjectModal` | `shared/ProjectModal.tsx` | Modo PLAYBACK: contador `100-0001 / 0008` (`lib/playback.ts`), navegación ←/→ instantánea, deslizar la captura cambia de toma. Se abre desde la card con View Transition: la captura viaja de la card al modal y vuelve al cerrar. Capturas siempre a color |
-| `BioPopup` | `shared/BioPopup.tsx` | README.md completo, Radix Dialog (focus trap, Escape) |
+| `BioPopup` | `shared/BioPopup.tsx` | README.md completo, Radix Dialog (focus trap, Escape). Una sola entrada: el botón "README completo" del card (la barra de la ventana no lleva otro "expandir": dos botones para lo mismo) |
+| Contact | `views/Contact.tsx` | `open --channels` y los canales como salida (filas de bloque: filo `--link` al pasar o enfocar). Al pie, el prompt a la espera y, a la derecha como el RPROMPT de zsh, la hora local de Temuco con su desfase (`useLocalTime`, se actualiza al cambio de minuto) |
 | Íconos de marca | `icons/brand.tsx` | GitHub/LinkedIn en SVG (lucide 1.x eliminó los de marca) |
 
 ### Radios
@@ -189,12 +199,13 @@ Headings con `text-wrap: balance`, párrafos con `text-wrap: pretty` (global en 
 ### Layout
 
 - Zonas reservadas: `pt-24` para el HUD, `pb-28` para el dock.
+- **Ninguna ventana se estira más que su contenido.** En Profile (lg) la grilla tiene dos filas: arriba README y career.log (la fila toma el alto del más largo), abajo package.json y licenses con el resto; la grilla tiene alto tope (`max-h-208`, `max-h-240` en 2xl) y queda centrada. En una pantalla 2K hay aire alrededor de la composición, no medias ventanas en blanco. Sobre 1536px (`2xl`) la tipografía de las ventanas sube un paso: el 14" (1512px) no cambia.
 - Viewport: `h-dvh`, nunca `h-screen`.
 - Targets: 1512×982 (MacBook Pro 14") y 390×844.
 
 ### Elevación
 
-Las cards usan la utilidad `.surface`: relleno plano `--card` + sombra en capas (`--shadow-card`, `--shadow-card-hover` al hover). En dark mode la sombra incluye un filo de luz interior de 1px en el borde superior. **Sin degradados en el fondo:** el brillo superior (`--sheen`) se probó y se quitó porque con varias cards en pantalla cada una sumaba una banda y el conjunto se veía sucio. Tampoco velos `from-card` sobre el contenido: el corte inferior de un scroll se hace con `<ScrollArea fade>`, que difumina solo mientras queda contenido y desaparece al llegar al final. Elementos dentro de una card (tiles, filas) van sin relleno propio: borde fino o nada, para no apilar cajas.
+Las ventanas usan la utilidad `.window`: cuerpo plano `--card`, filo de 1px (`--window-border`) y sombra en capas (`--shadow-window`, `--shadow-window-hover` al hover). En dark mode la sombra incluye un filo de luz interior de 1px arriba y un anillo negro que separa la ventana de la escena. **Sin degradados en el fondo:** el brillo superior (`--sheen`) se probó y se quitó porque con varias cards en pantalla cada una sumaba una banda y el conjunto se veía sucio. Tampoco velos `from-card` sobre el contenido: el corte inferior de un scroll se hace con `<ScrollArea fade>`, que difumina solo mientras queda contenido y desaparece al llegar al final. Elementos dentro de una card (tiles, filas) van sin relleno propio: borde fino o nada, para no apilar cajas.
 
 ### Materiales
 
@@ -229,7 +240,8 @@ Los tokens viven en `src/index.css` (CSS) y `src/lib/motion.ts` (motion/react).
 - **Una vez por sesión.** El focus pull, el tipeo del career.log y las entradas con stagger ocurren la primera vez que se visita la sección en la carga de la página (`useFirstVisit`). Al volver con el dock o con 1–4, todo ya está en su lugar. Recargar vuelve a empezar.
 - **El HUD responde a lo que se mira.** En Work, la toma bajo el puntero o con foco muestra su número de archivo en el footer (`100-0003 / 0008`), como la vista índice de la cámara. Cambia de golpe, sin animación.
 - **View Transitions con nombre de tipo.** Cada una marca `<html>` con `vt-<tipo>` (`lib/view-transition.ts`) para que su CSS no pise al de otra: el tema anula el fundido de la raíz y revela con un círculo; el PLAYBACK funde la raíz y hace viajar la captura. Sin soporte o con movimiento reducido, el modal entra con su zoom normal.
-- Las acciones de teclado (1–4, ⌘K, ←/→) no animan la lista ni el contenido. El MENU ⌘K tampoco anima al abrir ni al cerrar: se usa muchas veces y con teclado.
+- Las acciones de teclado (1–4, ⌘K, ←/→) no animan la lista ni el contenido. El MENU ⌘K tampoco anima al abrir ni al cerrar: se usa muchas veces y con teclado. Va centrado en la pantalla con la lista de alto fijo, para que no salte mientras se filtra.
+- **PLAYBACK:** viaja el encuadre completo (captura + velos + tags), no solo la imagen: si solo viajaba la imagen, al terminar el modal le ponía el velo encima de golpe y se leía como una sombra rara. Los velos del modal van solo en los bordes, donde está el OSD.
 - Nada de curvas sueltas: todo sale de `--ease-out` / `EASE_OUT` (o `--ease-in-out` para movimiento en pantalla). Ni `"easeOut"` de motion ni el `ease` por defecto de tw-animate, ni `transition-all`.
 - Stagger de 30–80ms, no uniforme (`stagger(i)`).
 - **El texto principal de la vista no espera a otra animación.** Lighthouse toma como LCP el bloque de texto más grande (en el Home, el rol bajo el nombre), y un elemento con opacidad 0 no cuenta hasta que aparece: encadenarlo con `delay` detrás del focus pull subió el LCP móvil ~0.9s. Entra junto con el momento hero; `delay` y stagger, solo para lo secundario.

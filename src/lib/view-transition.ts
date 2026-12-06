@@ -11,14 +11,20 @@ export const PLAYBACK_SHOT = "playback-shot";
 export const canViewTransition = () =>
   typeof document !== "undefined" && typeof document.startViewTransition === "function";
 
+/** La última transición de cada tipo. Si una nueva salta a la anterior (doble clic), la anterior termina antes que
+ * la nueva y no debe quitarle la clase: solo limpia la última. */
+const latest: Record<Kind, number> = { theme: 0, playback: 0 };
+
 export function startViewTransition(kind: Kind, update: () => void | Promise<void>, durationMs?: number) {
   const root = document.documentElement;
+  const token = ++latest[kind];
   root.classList.add(`vt-${kind}`);
   if (durationMs) root.style.setProperty("--vt-duration", `${durationMs}ms`);
   const transition = document.startViewTransition(update);
   transition.finished
     .catch(() => {})
     .finally(() => {
+      if (token !== latest[kind]) return;
       root.classList.remove(`vt-${kind}`);
       root.style.removeProperty("--vt-duration");
     });

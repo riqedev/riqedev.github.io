@@ -3,7 +3,8 @@ import { motion, type MotionProps, useInView } from "motion/react";
 
 import { cn } from "@/lib/utils";
 import { EASE_OUT } from "@/lib/motion";
-import { WindowDots } from "@/components/shared/TerminalCard";
+import { WindowBar } from "@/components/shared/TerminalCard";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 interface SequenceContextValue {
   completeItem: (index: number) => void;
@@ -56,7 +57,8 @@ export const AnimatedSpan = ({ children, delay = 0, className, startOnView = fal
       ref={elementRef}
       initial={played ? false : { opacity: 0 }}
       animate={{ opacity: shouldAnimate ? 1 : 0 }}
-      transition={{ duration: sequence ? 0.08 : 0.3, delay: sequence ? 0 : delay / 1000, ease: EASE_OUT }}
+      // En secuencia, `delay` es la pausa antes de imprimir la línea: el log llega con ritmo, no de golpe.
+      transition={{ duration: sequence ? 0.08 : 0.3, delay: delay / 1000, ease: EASE_OUT }}
       className={cn("grid text-sm font-normal tracking-tight", className)}
       onAnimationComplete={() => {
         if (!sequence) return;
@@ -72,6 +74,8 @@ export const AnimatedSpan = ({ children, delay = 0, className, startOnView = fal
 
 interface TypingAnimationProps extends MotionProps {
   children: string;
+  /** El mismo texto partido en tramos con su color de sintaxis. Se tipea igual, carácter a carácter. */
+  tokens?: { text: string; className?: string }[];
   className?: string;
   duration?: number;
   delay?: number;
@@ -81,6 +85,7 @@ interface TypingAnimationProps extends MotionProps {
 
 export const TypingAnimation = ({
   children,
+  tokens,
   className,
   duration = 60,
   delay = 0,
@@ -155,16 +160,34 @@ export const TypingAnimation = ({
     };
   }, [children, duration, started]);
 
+  let rest = displayedText.length;
+  const content = tokens
+    ? tokens.map((tok, i) => {
+        const shown = tok.text.slice(0, Math.max(0, rest));
+        rest -= tok.text.length;
+        return shown ? (
+          <span key={i} className={tok.className}>
+            {shown}
+          </span>
+        ) : null;
+      })
+    : displayedText;
+
   return (
     <MotionComponent ref={elementRef} className={cn("text-sm font-normal tracking-tight", className)} {...props}>
-      {displayedText}
+      {content}
     </MotionComponent>
   );
 };
 
 interface TerminalProps {
   children: React.ReactNode;
-  title?: string;
+  title: string;
+  /** Tipo de archivo en la pestaña (ver `WindowBar`). */
+  glyph?: React.ReactNode;
+  meta?: React.ReactNode;
+  /** Fijo al pie, fuera del scroll: el prompt a la espera, como el input de Warp. */
+  footer?: React.ReactNode;
   className?: string;
   sequence?: boolean;
   startOnView?: boolean;
@@ -172,7 +195,17 @@ interface TerminalProps {
   played?: boolean;
 }
 
-export const Terminal = ({ children, title, className, sequence: sequenceProp = true, startOnView = true, played = false }: TerminalProps) => {
+export const Terminal = ({
+  children,
+  title,
+  glyph,
+  meta,
+  footer,
+  className,
+  sequence: sequenceProp = true,
+  startOnView = true,
+  played = false,
+}: TerminalProps) => {
   const sequence = sequenceProp && !played;
   const containerRef = useRef<HTMLDivElement | null>(null);
   const isInView = useInView(containerRef as React.RefObject<Element>, {
@@ -207,18 +240,13 @@ export const Terminal = ({ children, title, className, sequence: sequenceProp = 
   const content = (
     <div
       ref={containerRef}
-      className={cn(
-        "group/card surface z-0 flex h-full max-h-screen w-full max-w-lg flex-col overflow-hidden rounded-xl border border-border",
-        className,
-      )}
+      className={cn("group/card window z-0 flex h-full w-full flex-col overflow-hidden rounded-xl", className)}
     >
-      <div className="flex h-10 shrink-0 items-center gap-3 border-b border-border px-4">
-        <WindowDots />
-        {title && <span className="truncate font-mono text-[11px] font-medium tracking-wide text-hud">{title}</span>}
-      </div>
-      <pre className="min-h-0 flex-1 overflow-auto p-4">
-        <code className="grid gap-y-1">{wrappedChildren}</code>
-      </pre>
+      <WindowBar title={title} glyph={glyph} meta={meta} />
+      <ScrollArea hint className="min-h-0 flex-1">
+        <div className="font-mono">{wrappedChildren}</div>
+      </ScrollArea>
+      {footer}
     </div>
   );
 

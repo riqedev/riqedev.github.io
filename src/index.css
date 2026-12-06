@@ -45,6 +45,8 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  /* Barra de las ventanas (más hundida que el cuerpo: la pestaña activa se funde con él) */
+  --color-chrome: var(--chrome);
 
   /* Señales del visor: cada color tiene UN significado */
   --color-rec: var(--rec);
@@ -120,15 +122,22 @@
   --syntax-punct: oklch(0.55 0.13 70);
   --syntax-comment: oklch(0.55 0 0);
 
-  /* Elevación: sombra en capas sobre un relleno plano. Da material a las cards sin bordes gruesos. */
-  --shadow-card: 0 1px 2px oklch(0 0 0 / 4%), 0 14px 32px -18px oklch(0 0 0 / 16%);
-  --shadow-card-hover: 0 1px 2px oklch(0 0 0 / 5%), 0 22px 44px -20px oklch(0 0 0 / 24%);
+  /* Ventanas: cuerpo plano, barra hundida, filo de 1px y sombra en capas (contacto + caída larga). */
+  --chrome: oklch(0.965 0.002 264);
+  --window-border: oklch(0 0 0 / 11%);
+  --shadow-window: 0 1px 2px oklch(0 0 0 / 5%), 0 18px 40px -22px oklch(0 0 0 / 24%);
+  --shadow-window-hover: 0 1px 2px oklch(0 0 0 / 6%), 0 26px 52px -24px oklch(0 0 0 / 32%);
+
+  /* Escena del visor: luz principal desde arriba, viñeta del lente y grano del sensor (Viewfinder) */
+  --scene-key: oklch(1 0 0 / 70%);
+  --scene-vignette: oklch(0.4 0.01 264 / 10%);
+  --scene-grain: 0.045;
 }
 
 :root.dark {
-  --background: oklch(0.145 0 0);
+  --background: oklch(0.135 0 0);
   --foreground: oklch(0.985 0 0);
-  --card: oklch(0.19 0 0);
+  --card: oklch(0.185 0 0);
   --card-foreground: oklch(0.985 0 0);
   --popover: oklch(0.205 0 0);
   --popover-foreground: oklch(0.985 0 0);
@@ -161,8 +170,18 @@
   --syntax-punct: oklch(0.85 0.14 90);
   --syntax-comment: oklch(0.6 0 0);
 
-  --shadow-card: inset 0 1px 0 0 oklch(1 0 0 / 6%), 0 18px 40px -22px oklch(0 0 0 / 75%);
-  --shadow-card-hover: inset 0 1px 0 0 oklch(1 0 0 / 9%), 0 26px 52px -22px oklch(0 0 0 / 85%);
+  --chrome: oklch(0.155 0 0);
+  --window-border: oklch(1 0 0 / 9%);
+  --shadow-window:
+    inset 0 1px 0 0 oklch(1 0 0 / 5%), 0 0 0 1px oklch(0 0 0 / 55%), 0 2px 4px oklch(0 0 0 / 35%),
+    0 28px 56px -28px oklch(0 0 0 / 90%);
+  --shadow-window-hover:
+    inset 0 1px 0 0 oklch(1 0 0 / 8%), 0 0 0 1px oklch(0 0 0 / 55%), 0 2px 4px oklch(0 0 0 / 35%),
+    0 36px 64px -28px oklch(0 0 0 / 95%);
+
+  --scene-key: oklch(1 0 0 / 5.5%);
+  --scene-vignette: oklch(0 0 0 / 55%);
+  --scene-grain: 0.07;
 }
 
 /* OSD: la voz del visor. Archivo semicondensado, mayúsculas, cifras tabulares. */
@@ -189,11 +208,29 @@
   }
 }
 
-/* Superficie de card: relleno plano + elevación por tokens. Sin degradados: con 4+ cards en
-   pantalla, cada brillo superior sumaba una banda más y el conjunto se veía sucio. */
-@utility surface {
+/* Ventana (TerminalCard, Terminal, README completo): cuerpo plano, filo de 1px y elevación por tokens.
+   Sin degradados en el cuerpo: con 4+ ventanas en pantalla, cada brillo sumaba una banda y se veía sucio. */
+@utility window {
   background-color: var(--card);
-  box-shadow: var(--shadow-card);
+  border: 1px solid var(--window-border);
+  box-shadow: var(--shadow-window);
+}
+
+/* Escena del visor (Viewfinder): la luz principal cae desde arriba y el lente viñetea las esquinas. Es el
+   fondo, no una card: las ventanas quedan lisas encima, y esa diferencia de material es la profundidad. */
+@utility scene-light {
+  background-image:
+    radial-gradient(90% 55% at 50% -8%, var(--scene-key), transparent 72%),
+    radial-gradient(140% 105% at 50% 42%, transparent 52%, var(--scene-vignette) 100%);
+}
+
+/* Grano del sensor: ruido estático (no se mueve) mezclado en overlay, aclara y oscurece por igual en los
+   dos temas. También rompe el banding de la viñeta en pantallas de 8 bits. */
+@utility scene-grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+  mix-blend-mode: overlay;
+  opacity: var(--scene-grain);
 }
 
 /* Feedback de presión para cualquier elemento clickeable */

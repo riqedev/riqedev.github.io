@@ -30,9 +30,13 @@ const getProjectCategory = (tags: readonly string[]): Category | null => {
   return null;
 };
 
-/** La captura de una card en el DOM (para nombrarla en la View Transition del PLAYBACK). */
+/**
+ * El encuadre de una card en el DOM (captura + degradado + tags), para nombrarlo en la View Transition del
+ * PLAYBACK. Viaja el encuadre completo, no solo la imagen: así el velo y las tags del modal se funden durante
+ * el viaje en vez de aparecer de golpe al final.
+ */
 const shotOf = (title: string | undefined) =>
-  title ? document.querySelector<HTMLElement>(`img[data-shot="${CSS.escape(title)}"]`) : null;
+  title ? document.querySelector<HTMLElement>(`[data-shot="${CSS.escape(title)}"]`) : null;
 
 /** ¿Se ve dentro de su área de scroll? (el rollo puede haber quedado fuera tras recorrerlo con ←/→) */
 const isVisible = (el: HTMLElement) => {
@@ -229,7 +233,7 @@ export const Work = () => {
             </div>
           ) : (
             // `relative`: popLayout saca de flujo las cards que salen y las posiciona contra este contenedor.
-            <div className="relative grid grid-cols-1 gap-4 pb-12 sm:grid-cols-2 md:gap-5 lg:grid-cols-3 xl:grid-cols-4">
+            <div className="relative grid grid-cols-1 gap-4 pr-3 pb-12 sm:grid-cols-2 md:gap-5 lg:grid-cols-3 xl:grid-cols-4">
               {/* Al filtrar, las cards que quedan se reacomodan con un resorte crítico (se ve qué cambió en vez
                   de un salto) y las que salen se van rápido. En la carga, el stagger solo la primera visita. */}
               <AnimatePresence mode="popLayout" initial={first}>
@@ -237,6 +241,7 @@ export const Work = () => {
                   <TerminalCard
                     key={project.title}
                     title={project.title}
+                    meta={fileNumber(idx)}
                     layout="position"
                     pressable
                     delay={filtered ? 0 : stagger(idx)}
@@ -254,19 +259,18 @@ export const Work = () => {
                     onPointerLeave={readout(null)}
                     onFocus={() => setHovered(idx)}
                     onBlur={() => setHovered(null)}
-                    className="h-64 cursor-pointer outline-none hover:border-foreground/25 hover:shadow-(--shadow-card-hover) focus-visible:ring-2 focus-visible:ring-ring/60 md:h-72"
+                    className="h-64 cursor-pointer outline-none hover:border-foreground/25 hover:shadow-(--shadow-window-hover) focus-visible:ring-2 focus-visible:ring-ring/60 md:h-72"
                   >
-                    <div className="relative h-full w-full">
+                    <div data-shot={project.title} className="relative h-full w-full overflow-hidden">
                       <div className="absolute inset-0 overflow-hidden bg-muted">
                         <img
                           src={project.imageUrl}
                           alt=""
                           loading="lazy"
                           decoding="async"
-                          data-shot={project.title}
                           className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover/card:scale-[1.03]"
                         />
-                        <div className="absolute inset-x-0 bottom-0 h-1/2 bg-linear-to-t from-black/70 to-transparent" />
+                        <div className="absolute inset-x-0 bottom-0 h-24 bg-linear-to-t from-black/60 to-transparent" />
                       </div>
 
                       <div className="absolute inset-x-4 bottom-4 flex flex-wrap gap-1.5">

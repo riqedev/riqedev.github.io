@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { X, FileText } from "lucide-react";
+import { X } from "lucide-react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import {
   Dialog,
@@ -8,7 +8,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { WindowDots } from "@/components/shared/TerminalCard";
+import { WindowBar } from "@/components/shared/TerminalCard";
 import { useCopy, type Localized } from "@/lib/i18n";
 
 interface BioPopupProps {
@@ -190,25 +190,23 @@ export const BioPopup = ({ open, onOpenChange }: BioPopupProps) => {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton={false}
-        className="group/card flex max-h-[85dvh] flex-col gap-0 overflow-hidden rounded-2xl border-border bg-card p-0 sm:max-w-2xl"
+        className="group/card flex max-h-[85dvh] flex-col gap-0 overflow-hidden rounded-2xl border-(--window-border) bg-card p-0 shadow-(--shadow-window) sm:max-w-2xl"
       >
-        <div className="flex h-10 shrink-0 items-center justify-between gap-3 border-b border-border bg-muted/30 px-4">
-          <div className="flex items-center gap-3 text-hud">
-            <WindowDots />
-            <FileText size={13} aria-hidden="true" />
-            <span className="font-mono text-[11px] font-medium tracking-wide">
-              README.md
-            </span>
-          </div>
-          <DialogPrimitive.Close
-            aria-label={t.close}
-            className="pressable -mr-2 grid size-7 place-items-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60"
-          >
-            <X size={15} aria-hidden="true" />
-          </DialogPrimitive.Close>
-        </div>
+        <WindowBar
+          title="README.md"
+          glyph={<span className="text-info">#</span>}
+          meta={
+            <DialogPrimitive.Close
+              aria-label={t.close}
+              className="pressable -mr-1 grid size-7 place-items-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60"
+            >
+              <X size={15} aria-hidden="true" />
+            </DialogPrimitive.Close>
+          }
+          className="[&>div:last-child]:mb-1.5"
+        />
 
-        <ScrollArea className="min-h-0 flex-1">
+        <ScrollArea hint className="min-h-0 flex-1">
           <div className="space-y-8 p-6 leading-relaxed text-muted-foreground md:p-8">
             <header>
               <DialogTitle className="text-2xl font-semibold tracking-tight text-foreground">

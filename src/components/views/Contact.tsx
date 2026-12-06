@@ -1,19 +1,20 @@
 import { useState } from "react";
 import { motion } from "motion/react";
-import { Copy, Check, ArrowUpRight, Radio } from "lucide-react";
+import { Copy, Check, ArrowUpRight } from "lucide-react";
 import { CHANNELS, EMAIL } from "@/lib/channels";
 import { DURATION, EASE_OUT, stagger } from "@/lib/motion";
 import { HUDFrame } from "@/components/shared/HUDFrame";
 import { HUDHeader, HUDFooter } from "@/components/shared/HUDBar";
-import { TerminalCard } from "@/components/shared/TerminalCard";
+import { Prompt, TerminalCard } from "@/components/shared/TerminalCard";
 import { Cursor } from "@/components/shared/hud";
 import { useFirstVisit } from "@/hooks/useFirstVisit";
+import { useLocalTime } from "@/hooks/useLocalTime";
 import { cn } from "@/lib/utils";
 import { useCopy, type Localized } from "@/lib/i18n";
 
-const COPY: Localized<{ title: string; copy: string; copied: string; send: string; open: string }> = {
-  es: { title: "Contacto", copy: "Copiar correo", copied: "Correo copiado", send: "Enviar correo por", open: "Abrir" },
-  en: { title: "Contact", copy: "Copy email", copied: "Email copied", send: "Send email via", open: "Open" },
+const COPY: Localized<{ title: string; copy: string; copied: string; send: string; open: string; localTime: string }> = {
+  es: { title: "Contacto", copy: "Copiar correo", copied: "Correo copiado", send: "Enviar correo por", open: "Abrir", localTime: "Hora local en" },
+  en: { title: "Contact", copy: "Copy email", copied: "Email copied", send: "Send email via", open: "Open", localTime: "Local time in" },
 };
 
 const MORPH = "transition-[opacity,scale,filter] duration-200 ease-out";
@@ -23,6 +24,8 @@ export const Contact = () => {
   const t = useCopy(COPY);
   const [copied, setCopied] = useState(false);
   const first = useFirstVisit("contact");
+  // A quién escribe desde otro huso le sirve saber qué hora es acá (Temuco, la misma zona que Santiago).
+  const clock = useLocalTime("America/Santiago");
 
   const handleCopy = async () => {
     try {
@@ -59,29 +62,43 @@ export const Contact = () => {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: DURATION.modal, ease: EASE_OUT }}
         >
-          <TerminalCard title="transmission.log" icon={Radio} enter={false}>
-            <div className="p-5 md:p-7 font-mono text-xs md:text-sm space-y-1">
-              <div className="text-muted-foreground mb-4">&gt; opening channels...</div>
+          <TerminalCard
+            title="transmission.log"
+            glyph={<span className="text-link">⇄</span>}
+            enter={false}
+          >
+            <div className="px-5 pt-5 pb-4 md:px-6">
+              <Prompt path="~/contact">
+                <span className="text-xs md:text-[13px]">
+                  <span className="font-bold text-syntax-string">open</span>{" "}
+                  <span className="text-syntax-punct">--channels</span>
+                </span>
+              </Prompt>
+            </div>
 
+            <ul className="font-mono text-xs md:text-sm">
               {CHANNELS.map((ch, idx) => {
                 const Icon = ch.icon;
                 const isMail = ch.href.startsWith("mailto:");
                 return (
-                  <motion.div
+                  <motion.li
                     key={ch.label}
-                    initial={first ? { opacity: 0, y: 4 } : false}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.2 + stagger(idx), duration: DURATION.ui, ease: EASE_OUT }}
-                    className="flex items-center justify-between gap-3 py-3 border-b border-border/40 last:border-b-0"
+                    initial={first ? { opacity: 0 } : false}
+                    animate={{ opacity: 1 }}
+                    transition={{ delay: 0.15 + stagger(idx), duration: DURATION.ui, ease: EASE_OUT }}
+                    // Fila como bloque de Warp: al pasar o enfocar, el filo del canal abierto (--link).
+                    className="group/row relative flex items-center justify-between gap-3 border-t border-border/70 px-5 py-3.5 transition-colors duration-150 hover:bg-foreground/[0.03] focus-within:bg-foreground/[0.03] md:px-6"
                   >
-                    <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-                      <span className="text-hud-faint shrink-0 tabular-nums">[{ch.id}]</span>
-                      <Icon size={14} className="text-muted-foreground shrink-0" aria-hidden="true" />
-                      <span className="osd text-foreground text-[11px] sm:text-xs">
-                        {ch.label}
-                      </span>
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-y-0 left-0 w-0.5 bg-link opacity-0 transition-opacity duration-150 group-hover/row:opacity-100 group-focus-within/row:opacity-100"
+                    />
+                    <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+                      <span className="shrink-0 text-hud-faint tabular-nums">{ch.id}</span>
+                      <Icon size={15} className="shrink-0 text-muted-foreground transition-colors group-hover/row:text-foreground" aria-hidden="true" />
+                      <span className="osd text-[11px] text-foreground sm:text-xs">{ch.label}</span>
                     </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
+                    <div className="flex shrink-0 items-center gap-1.5">
                       {ch.copy && (
                         // Copy → Copied: los dos estados están apilados y se cruzan (escala + blur de 2 px), así el
                         // botón no cambia de ancho y el cambio se lee como una transformación, no como un reemplazo.
@@ -89,7 +106,7 @@ export const Contact = () => {
                           type="button"
                           onClick={handleCopy}
                           aria-label={t.copy}
-                          className="osd pressable flex h-7 items-center gap-1.5 rounded-xs border border-border px-2.5 text-[10px] text-muted-foreground outline-none hover:border-foreground/30 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60"
+                          className="osd pressable flex h-7 items-center gap-1.5 rounded-md border border-border px-2.5 text-[10px] text-muted-foreground outline-none hover:border-foreground/30 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60"
                         >
                           <span aria-hidden="true" className="grid">
                             <Copy size={11} className={cn(MORPH, "col-start-1 row-start-1", copied && MORPH_OUT)} />
@@ -109,19 +126,27 @@ export const Contact = () => {
                         target={isMail ? undefined : "_blank"}
                         rel={isMail ? undefined : "noreferrer"}
                         aria-label={`${isMail ? t.send : t.open} ${ch.label}`}
-                        className="osd pressable flex h-7 items-center gap-1.5 rounded-xs border border-border px-2.5 text-[10px] text-muted-foreground outline-none hover:border-foreground/30 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60"
+                        className="osd pressable flex h-7 items-center gap-1.5 rounded-md border border-border bg-muted/40 px-2.5 text-[10px] text-foreground/85 outline-none hover:border-foreground/30 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60"
                       >
                         <span>{isMail ? "Send" : "Open"}</span>
                         <ArrowUpRight size={11} />
                       </a>
                     </div>
-                  </motion.div>
+                  </motion.li>
                 );
               })}
+            </ul>
 
-              <div className="text-af mt-5">
-                &gt; <Cursor />
-              </div>
+            {/* El prompt queda a la espera, fijo al pie como el input de Warp; a la derecha, la hora de acá
+                (el RPROMPT de zsh). */}
+            <div className="flex h-11 items-center justify-between gap-4 border-t border-border bg-chrome px-5 md:px-6">
+              <Prompt path="~/contact">
+                <Cursor className="text-xs text-af" />
+              </Prompt>
+              <time dateTime={clock.iso} className="font-mono text-[10.5px] text-hud-faint tabular-nums">
+                <span className="sr-only">{t.localTime} </span>
+                Temuco {clock.time} <span className="max-sm:hidden">({clock.offset})</span>
+              </time>
             </div>
           </TerminalCard>
         </motion.div>
