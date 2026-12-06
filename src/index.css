@@ -290,8 +290,9 @@ html.vt-theme::view-transition-new(root) {
   mix-blend-mode: normal;
 }
 
-/* PLAYBACK: la raíz funde (aparecen el velo y el panel) y la captura viaja entre la card y el modal con la
-   curva de cajón de iOS. La imagen conserva su encuadre (cover) mientras cambia de proporción. */
+/* PLAYBACK: la raíz funde (aparecen el velo y el panel) y el encuadre viaja entre la card y el modal con la
+   curva de cajón de iOS. `contain`: la toma conserva su proporción 4:3 todo el viaje (nunca se estira ni se
+   recorta); las franjas negras del modal aparecen con el fundido. */
 html.vt-playback::view-transition-old(root),
 html.vt-playback::view-transition-new(root) {
   animation-duration: var(--vt-duration, 300ms);
@@ -306,7 +307,7 @@ html.vt-playback::view-transition-new(root) {
 ::view-transition-new(playback-shot) {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   animation-duration: var(--vt-duration, 300ms);
   animation-timing-function: var(--ease-drawer);
 }

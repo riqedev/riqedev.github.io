@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { animate, motion, useMotionValue, useReducedMotion, type PanInfo } from "motion/react";
-import { ChevronLeft, ChevronRight, ExternalLink, Play, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, ExternalLink, KeyRound, Play, X } from "lucide-react";
 import { SPRING } from "@/lib/motion";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -10,7 +10,7 @@ import { GithubIcon } from "@/components/icons/brand";
 import { Kbd } from "@/components/shared/hud";
 import type { Project } from "@/types/generalTypes";
 import { useLocale, type Localized } from "@/lib/i18n";
-import { fileNumber, pad4 } from "@/lib/playback";
+import { fileNumber, isProtected, pad4 } from "@/lib/playback";
 
 interface ProjectModalProps {
   projects: readonly Project[];
@@ -27,14 +27,16 @@ interface ProjectModalProps {
 const SWIPE_DISTANCE = 60;
 const SWIPE_VELOCITY = 400;
 
-const COPY: Localized<{ screenshot: string; close: string; overview: string; private: string }> = {
+const COPY: Localized<{ screenshot: string; close: string; overview: string; private: string; protect: string }> = {
   es: {
+    protect: "Protegido",
     screenshot: "Captura del proyecto",
     close: "Cerrar",
     overview: "Resumen",
     private: "// Proyecto privado: sin demo ni repositorio público.",
   },
   en: {
+    protect: "Protected",
     screenshot: "Screenshot of",
     close: "Close",
     overview: "Overview",
@@ -111,7 +113,7 @@ export const ProjectModal = ({ projects, index, onIndexChange, onClose, animated
             desde el encuadre de la card y lo de encima se funde durante el viaje, sin aparecer de golpe al final. */}
         <div
           style={{ viewTransitionName: transitionName }}
-          className="relative aspect-video shrink-0 overflow-hidden bg-muted select-none max-md:max-h-[26dvh] md:aspect-auto md:h-full md:w-[60%]"
+          className="relative aspect-[4/3] shrink-0 overflow-hidden bg-black select-none max-md:max-h-[36dvh] md:aspect-auto md:h-full md:w-[62%]"
         >
           <motion.div
             drag={total > 1 ? "x" : false}
@@ -127,7 +129,9 @@ export const ProjectModal = ({ projects, index, onIndexChange, onClose, animated
               decoding="async"
               draggable={false}
               data-playback-shot=""
-              className="pointer-events-none h-full w-full object-cover"
+              // La toma entera, como la muestra la cámara en reproducción: si el panel no es 4:3, quedan franjas negras
+              // y el OSD va en ellas. Antes se recortaba (cover) y en un 14" se perdía un cuarto del ancho.
+              className="pointer-events-none h-full w-full object-contain"
             />
           </motion.div>
           {/* Velos solo en los bordes, donde va el OSD: la captura se ve con su color, sin una sombra encima. */}
@@ -139,8 +143,16 @@ export const ProjectModal = ({ projects, index, onIndexChange, onClose, animated
               <Play size={10} className="fill-current" aria-hidden="true" />
               PLAYBACK
             </span>
-            <span>
-              {fileNumber(current)} <span className="text-white/50">/ {pad4(total)}</span>
+            <span className="flex items-center gap-2">
+              {isProtected(project) && (
+                <span className="flex items-center" title={t.protect}>
+                  <KeyRound size={11} aria-hidden="true" />
+                  <span className="sr-only">{t.protect}</span>
+                </span>
+              )}
+              <span>
+                {fileNumber(current)} <span className="text-white/50">/ {pad4(total)}</span>
+              </span>
             </span>
           </div>
 

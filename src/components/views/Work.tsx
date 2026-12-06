@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState, type PointerEvent } from "react";
+import { useEffect, useMemo, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { flushSync } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
 import { AnimatePresence, useReducedMotion } from "motion/react";
-import { FolderGit2 } from "lucide-react";
+import { FolderGit2, KeyRound } from "lucide-react";
 import { projectsData } from "@/types/generalTypes";
 import { ProjectModal } from "@/components/shared/ProjectModal";
 import { TerminalCard } from "@/components/shared/TerminalCard";
@@ -11,7 +11,7 @@ import { HUDFrame } from "@/components/shared/HUDFrame";
 import { HUDHeader, HUDFooter } from "@/components/shared/HUDBar";
 import { Chip } from "@/components/shared/hud";
 import { DURATION, EASE_OUT, stagger } from "@/lib/motion";
-import { fileNumber, pad4 } from "@/lib/playback";
+import { fileNumber, isProtected, pad4 } from "@/lib/playback";
 import { useCopy, type Localized } from "@/lib/i18n";
 import { useFirstVisit } from "@/hooks/useFirstVisit";
 import { canViewTransition, PLAYBACK_SHOT, settle, startViewTransition } from "@/lib/view-transition";
@@ -45,9 +45,33 @@ const isVisible = (el: HTMLElement) => {
   return r.bottom > box.top && r.top < box.bottom;
 };
 
-const COPY: Localized<{ title: string; since: string; filter: string; details: string }> = {
-  es: { title: "Proyectos seleccionados", since: "// 2022 — presente", filter: "Filtrar por stack", details: "ver detalles" },
-  en: { title: "Selected Works", since: "// 2022 — present", filter: "Filter by stack", details: "view details" },
+const COPY: Localized<{ title: string; since: string; filter: string; details: string; protect: string }> = {
+  es: { title: "Proyectos seleccionados", since: "// 2022 — presente", filter: "Filtrar por stack", details: "ver detalles", protect: "proyecto privado" },
+  en: { title: "Selected Works", since: "// 2022 — present", filter: "Filter by stack", details: "view details", protect: "private project" },
+};
+
+const STEP: Record<string, (cols: number) => number> = {
+  ArrowRight: () => 1,
+  ArrowLeft: () => -1,
+  ArrowDown: (cols) => cols,
+  ArrowUp: (cols) => -cols,
+};
+
+/**
+ * La vista índice se recorre con las flechas, como con el dial de la cámara: izquierda/derecha de a una toma,
+ * arriba/abajo de a una fila (las columnas se leen de la grilla, cambian con el ancho), Inicio/Fin a la primera
+ * y la última. El foco salta sin animación y el HUD muestra el número de archivo de la toma enfocada.
+ */
+const moveInIndex = (e: KeyboardEvent<HTMLElement>, from: number) => {
+  const grid = e.currentTarget.parentElement;
+  if (!grid) return;
+  const cards = [...grid.querySelectorAll<HTMLElement>("[data-index]")];
+  const cols = getComputedStyle(grid).gridTemplateColumns.split(" ").length;
+  const to =
+    e.key === "Home" ? 0 : e.key === "End" ? cards.length - 1 : STEP[e.key] ? from + STEP[e.key](cols) : null;
+  if (to === null) return;
+  e.preventDefault();
+  cards[Math.min(Math.max(to, 0), cards.length - 1)]?.focus();
 };
 
 export const Work = () => {
@@ -241,7 +265,13 @@ export const Work = () => {
                   <TerminalCard
                     key={project.title}
                     title={project.title}
-                    meta={fileNumber(idx)}
+                    meta={
+                      <span className="flex items-center gap-1.5">
+                        {isProtected(project) && <KeyRound size={11} aria-hidden="true" className="text-hud" />}
+                        {fileNumber(idx)}
+                      </span>
+                    }
+                    data-index={idx}
                     layout="position"
                     pressable
                     delay={filtered ? 0 : stagger(idx)}
@@ -253,15 +283,19 @@ export const Work = () => {
                       if (e.key === "Enter" || e.key === " ") {
                         e.preventDefault();
                         openProject(idx);
+                        return;
                       }
+                      moveInIndex(e, idx);
                     }}
                     onPointerEnter={readout(idx)}
                     onPointerLeave={readout(null)}
                     onFocus={() => setHovered(idx)}
                     onBlur={() => setHovered(null)}
-                    className="h-64 cursor-pointer outline-none hover:border-foreground/25 hover:shadow-(--shadow-window-hover) focus-visible:ring-2 focus-visible:ring-ring/60 md:h-72"
+                    className="cursor-pointer outline-none hover:border-foreground/25 hover:shadow-(--shadow-window-hover) focus-visible:ring-2 focus-visible:ring-ring/60"
                   >
-                    <div data-shot={project.title} className="relative h-full w-full overflow-hidden">
+                    {/* 4:3, la proporción de las capturas: la miniatura muestra la toma entera, sin recorte, en
+                        cualquier ancho (antes la card tenía alto fijo y cada pantalla recortaba distinto). */}
+                    <div data-shot={project.title} className="relative aspect-[4/3] w-full overflow-hidden">
                       <div className="absolute inset-0 overflow-hidden bg-muted">
                         <img
                           src={project.imageUrl}
@@ -283,7 +317,9 @@ export const Work = () => {
                           </span>
                         ))}
                         {/* el nombre accesible sale del texto visible (título + tags), como pide WCAG 2.5.3 */}
-                        <span className="sr-only">, {t.details}</span>
+                        <span className="sr-only">
+                          {isProtected(project) && `, ${t.protect}`}, {t.details}
+                        </span>
                       </div>
                     </div>
                   </TerminalCard>
@@ -293,14 +329,14 @@ export const Work = () => {
               {showPlaceholder && (
                 <div
                   aria-hidden="true"
-                  className="hidden h-64 flex-col overflow-hidden rounded-xl border border-dashed border-border md:h-72 xl:flex"
+                  className="hidden flex-col overflow-hidden rounded-xl border border-dashed border-border xl:flex"
                 >
                   <div className="flex h-10 items-center gap-1.5 border-b border-dashed border-border px-4">
                     <span className="size-2 rounded-full bg-muted-foreground/20" />
                     <span className="size-2 rounded-full bg-muted-foreground/20" />
                     <span className="size-2 rounded-full bg-muted-foreground/20" />
                   </div>
-                  <div className="flex flex-1 flex-col items-center justify-center gap-2 font-mono">
+                  <div className="flex aspect-[4/3] flex-col items-center justify-center gap-2 font-mono">
                     <span className="text-xs text-hud">[ FREE_SLOT ]</span>
                     <span className="text-[10px] text-hud-faint">WAITING_FOR_DATA...</span>
                   </div>
