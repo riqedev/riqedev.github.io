@@ -19,27 +19,53 @@ export const Home = () => {
   const { setOpen } = useCommandMenu();
 
   return (
-    <HUDFrame className="justify-center">
-      <HUDHeader
-        label="RIQEDEV"
-        status="REC"
-        signal="rec"
-        live
-        center={<span>CHILE // 38.7397° S, 72.5901° W</span>}
-        right={
-          <>
-            <div className="flex items-center gap-3">
-              <span className="rounded-xs border border-current/40 px-1.5 py-px text-[9px] text-hud-strong">RAW</span>
-            </div>
-            <span>AF-C  WIDE</span>
-          </>
-        }
-      />
-
+    <HUDFrame
+      className="justify-center"
+      header={
+        <HUDHeader
+          label="RIQEDEV"
+          status="REC"
+          signal="rec"
+          live
+          center={<span>CHILE // 38.7397° S, 72.5901° W</span>}
+          right={
+            <>
+              <div className="flex items-center gap-3">
+                <span className="rounded-xs border border-current/40 px-1.5 py-px text-[9px] text-hud-strong">RAW</span>
+              </div>
+              <span>AF-C  WIDE</span>
+            </>
+          }
+        />
+      }
+      footer={
+        <HUDFooter
+          left={
+            <span className="flex items-center gap-4 text-hud-strong">
+              <FocusIndicator locked={focused} />
+              <span>1/2000</span>
+              <span>F2.8</span>
+              <span className="text-hud">±0.0</span>
+              <span>ISO AUTO</span>
+            </span>
+          }
+          right={
+            <button
+              type="button"
+              onClick={() => setOpen(true)}
+              className="osd pointer-events-auto flex items-center gap-2 rounded-xs px-1 py-0.5 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60"
+            >
+              MENU <Kbd>⌘K</Kbd>
+            </button>
+          }
+        />
+      }
+    >
       <div className="relative z-10 flex flex-col items-center px-6 text-center select-none">
         <FocusPull onFocused={() => setFocused(true)}>
           <h1
-            className="display cursor-default text-[14vw] text-foreground sm:text-[12.5vw] md:text-[11.5vw] lg:text-[9.5vw] xl:text-[8.25vw] 2xl:text-[7.5vw]"
+            tabIndex={-1}
+            className="display cursor-default outline-none text-[14vw] text-foreground sm:text-[12.5vw] md:text-[11.5vw] lg:text-[9.5vw] xl:text-[8.25vw] 2xl:text-[7.5vw]"
           >
             {/* La luz se enciende cuando el nombre termina de enfocar, junto con el (●) del HUD: un solo momento. */}
             <Wordmark light={focused || reduce ? BRAND_LIGHT : "off"} />
@@ -60,29 +86,7 @@ export const Home = () => {
           </span>
           <span>Full-Stack Developer</span>
         </motion.p>
-
       </div>
-
-      <HUDFooter
-        left={
-          <span className="flex items-center gap-4 text-hud-strong">
-            <FocusIndicator locked={focused} />
-            <span>1/2000</span>
-            <span>F2.8</span>
-            <span className="text-hud">±0.0</span>
-            <span>ISO AUTO</span>
-          </span>
-        }
-        right={
-          <button
-            type="button"
-            onClick={() => setOpen(true)}
-            className="osd pointer-events-auto flex items-center gap-2 rounded-xs px-1 py-0.5 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60"
-          >
-            MENU <Kbd>⌘K</Kbd>
-          </button>
-        }
-      />
     </HUDFrame>
   );
 };

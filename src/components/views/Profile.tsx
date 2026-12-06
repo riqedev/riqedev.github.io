@@ -9,6 +9,7 @@ import { Terminal, AnimatedSpan, TypingAnimation } from "@/components/ui/termina
 import { BioPopup } from "@/components/shared/BioPopup";
 import { HUDFrame } from "@/components/shared/HUDFrame";
 import { HUDHeader, HUDFooter } from "@/components/shared/HUDBar";
+import { Cursor } from "@/components/shared/hud";
 import { DURATION, EASE_OUT } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { useScrollEdges } from "@/hooks/useScrollEdges";
@@ -72,6 +73,7 @@ const HOBBIES: { label: Localized; icon: LucideIcon; href?: string }[] = [
 ];
 
 const COPY: Localized<{
+  title: string;
   hello: string;
   bio: ReactNode;
   quote: string;
@@ -80,6 +82,7 @@ const COPY: Localized<{
   openReadme: string;
 }> = {
   es: {
+    title: "Perfil",
     hello: "Hola, soy Enrique",
     bio: (
       <>
@@ -105,6 +108,7 @@ const COPY: Localized<{
     openReadme: "Abrir README completo",
   },
   en: {
+    title: "Profile",
     hello: "Hi, I'm Enrique",
     bio: (
       <>
@@ -151,19 +155,27 @@ export const Profile = () => {
   const edges = useScrollEdges(scrollRef);
 
   return (
-    <HUDFrame>
-      <HUDHeader
-        label="RIQEDEV"
-        status="ONLINE"
-        signal="af"
-        live
-        right={
-          <>
-            <span className="text-hud-strong">FULL-STACK</span>
-            <span>v2.1.26</span>
-          </>
-        }
-      />
+    <HUDFrame
+      header={
+        <HUDHeader
+          label="RIQEDEV"
+          status="ONLINE"
+          signal="af"
+          live
+          right={
+            <>
+              <span className="text-hud-strong">FULL-STACK</span>
+              <span>v2.1.26</span>
+            </>
+          }
+        />
+      }
+      footer={<HUDFooter left="AUTOBIO" right="[ 100% ]" />}
+    >
+      {/* Sin título visible: el h1 existe para el lector de pantalla y para recibir el foco al navegar. */}
+      <h1 tabIndex={-1} className="sr-only">
+        {t.title}
+      </h1>
 
       {/* MAIN: el padding queda fuera del scroll (como en Work) para que en mobile el contenido
           se recorte entre el HUD y el dock en vez de pasar por debajo de ellos. */}
@@ -216,9 +228,11 @@ export const Profile = () => {
             <AnimatedSpan className="text-hud mt-2">
               {`> uptime: ${uptime()} @ CTR`}
             </AnimatedSpan>
-            <TypingAnimation delay={4500} className="text-af mt-2 animate-pulse">
-              &gt; _
-            </TypingAnimation>
+            <AnimatedSpan className="text-af mt-2">
+              <span>
+                &gt; <Cursor />
+              </span>
+            </AnimatedSpan>
           </Terminal>
         </motion.div>
 
@@ -255,9 +269,9 @@ export const Profile = () => {
                       className="size-12 shrink-0 rounded-full ring-1 ring-border ring-offset-2 ring-offset-card md:size-14"
                     />
                     <div className="grid gap-1">
-                      <h3 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-foreground md:text-2xl">
+                      <h2 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-foreground md:text-2xl">
                         {t.hello} <span className="text-2xl">👋🏽</span>
-                      </h3>
+                      </h2>
                       <p className="font-mono text-[11px] text-hud">Software Engineer @ CTR // Chile</p>
                     </div>
                   </div>
@@ -268,9 +282,9 @@ export const Profile = () => {
                 </div>
 
                 <div className="pt-6 border-t border-border lg:pt-0 lg:border-t-0 lg:border-l lg:pl-8">
-                  <h4 className="osd text-[10px] text-hud mb-4">
+                  <h3 className="osd text-[10px] text-hud mb-4">
                     {t.offCode}
-                  </h4>
+                  </h3>
                   <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-3">
                     {HOBBIES.map((h) => {
                       const inner = (
@@ -404,8 +418,6 @@ export const Profile = () => {
         </div>
       </div>
       </div>
-
-      <HUDFooter left="AUTOBIO" right="[ 100% ]" />
 
       <BioPopup open={showBio} onOpenChange={setShowBio} />
     </HUDFrame>

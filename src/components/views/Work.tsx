@@ -66,22 +66,27 @@ export const Work = () => {
   const showPlaceholder = activeCategory === null && projectsData.length < 8;
 
   return (
-    <HUDFrame>
-      <HUDHeader
-        label="ARCHIVE"
-        status="CATALOG"
-        signal="info"
-        right={
-          <span className="text-hud-strong">
-            {filteredProjects.length}/{projectsData.length} FILES
-          </span>
-        }
-      />
-
+    <HUDFrame
+      header={
+        <HUDHeader
+          label="ARCHIVE"
+          status="CATALOG"
+          signal="info"
+          right={
+            <span className="text-hud-strong">
+              {filteredProjects.length}/{projectsData.length} FILES
+            </span>
+          }
+        />
+      }
+      footer={<HUDFooter left="ROLL 01" right="[ 100% ]" />}
+    >
       <div className="relative z-10 flex h-full w-full max-w-400 flex-col gap-4 px-4 pt-24 pb-28 md:px-8">
         <div className="flex shrink-0 items-end justify-between gap-4 border-b border-border/60 pb-4">
           <div>
-            <h2 className="text-2xl font-semibold tracking-tight md:text-3xl">{t.title}</h2>
+            <h1 tabIndex={-1} className="text-2xl font-semibold tracking-tight outline-none md:text-3xl">
+              {t.title}
+            </h1>
             <p className="mt-1 font-mono text-[11px] text-hud md:text-xs">{t.since}</p>
           </div>
           <a
@@ -196,8 +201,6 @@ export const Work = () => {
           )}
         </ScrollArea>
       </div>
-
-      <HUDFooter left="ROLL 01" right="[ 100% ]" />
 
       <ProjectModal
         projects={filteredProjects}

@@ -71,13 +71,11 @@
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 
-  --animate-grid: grid 15s linear infinite;
-  @keyframes grid {
-    0% {
-      transform: translateY(-50%);
-    }
-    100% {
-      transform: translateY(0);
+  /* Cursor de terminal: encendido y apagado, sin fundido (un cursor real no respira) */
+  --animate-blink: blink 1s steps(1, end) infinite;
+  @keyframes blink {
+    50% {
+      opacity: 0;
     }
   }
 }
@@ -216,6 +214,8 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
+    /* iOS pinta un gris al tocar que tapa el feedback de .pressable */
+    -webkit-tap-highlight-color: transparent;
   }
   body {
     @apply bg-background text-foreground font-sans selection:bg-rec selection:text-white;
@@ -263,7 +263,7 @@
   }
 }
 
-/* Respeta la preferencia del sistema: sin drift de grid, sin pulsos, sin desplazamientos.
+/* Respeta la preferencia del sistema: sin pulsos ni parpadeos, sin desplazamientos.
    motion/react se cubre aparte con <MotionConfig reducedMotion="user"> en App.tsx. */
 @media (prefers-reduced-motion: reduce) {
   *,

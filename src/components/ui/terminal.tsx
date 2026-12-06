@@ -2,6 +2,7 @@ import { Children, createContext, useContext, useEffect, useMemo, useRef, useSta
 import { motion, type MotionProps, useInView } from "motion/react";
 
 import { cn } from "@/lib/utils";
+import { EASE_OUT } from "@/lib/motion";
 import { WindowDots } from "@/components/shared/TerminalCard";
 
 interface SequenceContextValue {
@@ -50,7 +51,7 @@ export const AnimatedSpan = ({ children, delay = 0, className, startOnView = fal
       ref={elementRef}
       initial={{ opacity: 0, y: -5 }}
       animate={shouldAnimate ? { opacity: 1, y: 0 } : { opacity: 0, y: -5 }}
-      transition={{ duration: sequence ? 0.14 : 0.3, delay: sequence ? 0 : delay / 1000 }}
+      transition={{ duration: sequence ? 0.14 : 0.3, delay: sequence ? 0 : delay / 1000, ease: EASE_OUT }}
       className={cn("grid text-sm font-normal tracking-tight", className)}
       onAnimationComplete={() => {
         if (!sequence) return;

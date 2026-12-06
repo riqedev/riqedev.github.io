@@ -100,8 +100,8 @@ const COPY: Localized<
 
 /**
  * MENU (⌘K). Como el botón MENU de la cámara: un solo lugar para saltar a una sección,
- * abrir un proyecto del archivo, usar un canal o cambiar el tema. Sin animación de lista:
- * se usa con teclado y tiene que responder al instante.
+ * abrir un proyecto del archivo, usar un canal o cambiar el tema. Sin animación (ni del diálogo ni de
+ * la lista): se usa con teclado y tiene que responder al instante.
  */
 const CommandMenuDialog = ({
   open,
@@ -140,6 +140,7 @@ const CommandMenuDialog = ({
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent
         showCloseButton={false}
+        animated={false}
         onOpenAutoFocus={(e) => {
           // En táctil no enfocamos el buscador: abriría el teclado y taparía medio menú. Se navega
           // tocando; quien quiera buscar toca el campo. El foco queda en el diálogo (Esc y trap siguen).

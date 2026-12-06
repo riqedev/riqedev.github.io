@@ -111,6 +111,16 @@ export const Chip = ({ active = false, className, ...props }: ChipProps) => (
   />
 );
 
+/**
+ * Cursor de terminal: parpadea encendido/apagado (`animate-blink`), sin fundido, como uno real.
+ * Con movimiento reducido queda fijo (regla global de index.css).
+ */
+export const Cursor = ({ className }: { className?: string }) => (
+  <span aria-hidden="true" className={cn("animate-blink", className)}>
+    _
+  </span>
+);
+
 /** Tecla de atajo. */
 export const Kbd = ({ children, className }: { children: ReactNode; className?: string }) => (
   <kbd

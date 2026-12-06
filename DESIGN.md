@@ -171,7 +171,9 @@ Headings con `text-wrap: balance`, párrafos con `text-wrap: pretty` (global en 
 | `FocusIndicator` | `shared/hud.tsx` | `( )` mientras enfoca, `(●)` al confirmar. Vive en la lectura de exposición del HUD, en color tinta |
 | `Chip` | `shared/hud.tsx` | Filtro/toggle con `aria-pressed`. Activo = invertido (tinta sobre sensor) |
 | `Kbd` | `shared/hud.tsx` | Atajos: `1–4` en el dock, `⌘K` menú, `←/→` en el modal |
-| `CommandMenu` | `layout/CommandMenu.tsx` | MENU (⌘K o botón del dock): secciones, proyectos, canales, tema. cmdk vía shadcn `command` adaptado |
+| `Cursor` | `shared/hud.tsx` | Cursor de terminal `_`: parpadea encendido/apagado (`animate-blink`), sin fundido. Quieto con movimiento reducido |
+| Diálogos | `ui/dialog.tsx` | Entran en 200 ms y salen en 150 ms con `--ease-out`, desde 0.96. Al cerrar, el foco vuelve a lo que abrió el diálogo. `animated={false}` para el MENU |
+| `CommandMenu` | `layout/CommandMenu.tsx` | MENU (⌘K o botón del dock): secciones, proyectos, canales, tema. cmdk vía shadcn `command` adaptado. Sin animación al abrir ni al cerrar |
 | `TerminalCard` + `WindowDots` | `shared/TerminalCard.tsx` | Bloque base de Profile, Work, Contact. Semáforos grises en reposo |
 | `ProjectModal` | `shared/ProjectModal.tsx` | Modo PLAYBACK: contador `100-0001 / 0008`, navegación ←/→. Capturas siempre a color |
 | `BioPopup` | `shared/BioPopup.tsx` | README.md completo, Radix Dialog (focus trap, Escape) |
@@ -205,15 +207,19 @@ El dock es la única superficie translúcida: `bg-card/75 backdrop-blur-xl backd
 | `--ease-in-out` / `EASE_IN_OUT` | `cubic-bezier(0.77, 0, 0.175, 1)` | Movimiento en pantalla (círculo del cambio de tema) |
 | `DURATION.press` | 160ms | `.pressable`: `scale(0.97)` en `:active` |
 | `DURATION.ui` | 200ms | Tooltips, chips, filas |
-| `DURATION.modal` | 280ms | Diálogos, entrada de cards |
+| `DURATION.modal` | 280ms | Entrada de cards y contenido |
+| Diálogos (CSS) | 200 / 150ms | Entrada y salida de `ui/dialog.tsx`, `--ease-out`, escala desde 0.96 |
+| `DURATION.routeIn` / `routeOut` | 150 / 100ms | Cambio de ruta en `HUDFrame`, solo opacidad |
 | `DURATION.hero` | 800ms | Focus pull. Uno por vista. |
 | `--duration-power-on` | 400ms | Encendido de la luz de la marca (transición de `fill`), al confirmar el foco del hero |
+| `animate-blink` | 1s, `steps(1)` | Cursor de terminal: encendido y apagado, sin fundido |
 
 Los tokens viven en `src/index.css` (CSS) y `src/lib/motion.ts` (motion/react).
 
 **Reglas:**
 - Salir es más rápido que entrar. Nada aparece desde `scale(0)`: mínimo 0.95 + opacidad.
-- Las acciones de teclado (1–4, ⌘K, ←/→) no animan la lista ni el contenido.
+- Las acciones de teclado (1–4, ⌘K, ←/→) no animan la lista ni el contenido. El MENU ⌘K tampoco anima al abrir ni al cerrar: se usa muchas veces y con teclado.
+- Nada de curvas sueltas: todo sale de `--ease-out` / `EASE_OUT` (o `--ease-in-out` para movimiento en pantalla). Ni `"easeOut"` de motion ni el `ease` por defecto de tw-animate, ni `transition-all`.
 - Stagger de 30–80ms, no uniforme (`stagger(i)`).
 - **El texto principal de la vista no espera a otra animación.** Lighthouse toma como LCP el bloque de texto más grande (en el Home, el rol bajo el nombre), y un elemento con opacidad 0 no cuenta hasta que aparece: encadenarlo con `delay` detrás del focus pull subió el LCP móvil ~0.9s. Entra junto con el momento hero; `delay` y stagger, solo para lo secundario.
 - Tooltips: un solo `TooltipProvider` por grupo (350ms de delay, los vecinos abren al instante).
@@ -226,6 +232,7 @@ Los tokens viven en `src/index.css` (CSS) y `src/lib/motion.ts` (motion/react).
 - **La cámara y el código hablan en inglés, siempre.** HUD, estados, chips y botones del visor (`REC`, `CATALOG`, `NO SIGNAL`, `Copy`, `Prev`), nombres de archivo (`career.log`, `package.json`), claves de log (`Details:`, `Status:`) y tags de stack. Es la convención del rubro y no se traduce.
 - **Lo que se lee como frase va en el idioma del lector (ES/EN).** Bio, descripciones de proyectos, valores del career.log, títulos de sección, el menú ⌘K, `aria-label`s y textos para lectores de pantalla. Selector `ES/EN` en el dock y en el menú; detecta el idioma del navegador, recuerda la elección (`portfolio-locale`) y actualiza `<html lang>`. Implementación en `src/lib/i18n.ts`: diccionarios `Localized<T>` junto a cada componente, sin librerías.
 - **El nombre accesible contiene el texto visible** (WCAG 2.5.3). Un botón que muestra `ES` se llama "ES, cambiar idioma a English", no "Cambiar idioma a English". En una tarjeta clickeable el nombre sale de su contenido (título + tags) y lo extra va en un `sr-only` al final; un `aria-label` que reemplaza el contenido falla.
+- **Cada vista tiene un h1**, visible o `sr-only` si la vista no lleva título (Profile, Contact), con `tabIndex={-1}`. Al llegar por navegación, `HUDFrame` le pasa el foco: el lector de pantalla anuncia la sección y el Tab sigue desde el contenido. Al cerrar un diálogo, el foco vuelve a lo que lo abrió.
 - **Títulos sin saltos de nivel.** Bajo el h1 de una página va h2, no h3, aunque se vea como h3: el nivel se elige por la estructura y el tamaño por la clase (`PostRow` recibe `heading`). En los posts del blog las secciones son `##` y las subsecciones `###`.
 - **Enrique habla en primera persona**, con verbos simples, en los dos idiomas. Texto nuevo: escribir las dos versiones a la vez.
 - Sin frases de marketing ("elevar", "potenciar", tríadas). Si una frase podría estar en cualquier portfolio, se reescribe.

@@ -8,6 +8,7 @@ import { Contact } from "@/components/views/Contact";
 import { NotFound } from "@/components/views/NotFound";
 import { AppDock } from "@/components/layout/AppDock";
 import { CommandMenuProvider } from "@/components/layout/CommandMenu";
+import { Viewfinder } from "@/components/shared/Viewfinder";
 import { useCopy } from "@/lib/i18n";
 
 const TITLES: Record<string, string> = {
@@ -50,6 +51,7 @@ function App() {
             >
               {skip}
             </a>
+            <Viewfinder />
             <main id="main" className="relative z-10">
               <AnimatedRoutes />
             </main>

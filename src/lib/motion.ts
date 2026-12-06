@@ -14,6 +14,9 @@ export const DURATION = {
   ui: 0.2,
   /** Modales, entradas de contenido */
   modal: 0.28,
+  /** Cambio de ruta: corte casi instantáneo, solo opacidad. La salida es más corta porque `mode="wait"` encadena las dos. */
+  routeIn: 0.15,
+  routeOut: 0.1,
   /** Momento orquestado (hero, AF lock). Uno por vista, como máximo. */
   hero: 0.8,
 } as const;

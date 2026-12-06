@@ -6,11 +6,12 @@ import { DURATION, EASE_OUT, stagger } from "@/lib/motion";
 import { HUDFrame } from "@/components/shared/HUDFrame";
 import { HUDHeader, HUDFooter } from "@/components/shared/HUDBar";
 import { TerminalCard } from "@/components/shared/TerminalCard";
+import { Cursor } from "@/components/shared/hud";
 import { useCopy, type Localized } from "@/lib/i18n";
 
-const COPY: Localized<{ copy: string; copied: string; send: string; open: string }> = {
-  es: { copy: "Copiar correo", copied: "Correo copiado", send: "Enviar correo por", open: "Abrir" },
-  en: { copy: "Copy email", copied: "Email copied", send: "Send email via", open: "Open" },
+const COPY: Localized<{ title: string; copy: string; copied: string; send: string; open: string }> = {
+  es: { title: "Contacto", copy: "Copiar correo", copied: "Correo copiado", send: "Enviar correo por", open: "Abrir" },
+  en: { title: "Contact", copy: "Copy email", copied: "Email copied", send: "Send email via", open: "Open" },
 };
 
 export const Contact = () => {
@@ -28,13 +29,21 @@ export const Contact = () => {
   };
 
   return (
-    <HUDFrame>
-      <HUDHeader
-        label="TRANSMIT"
-        status="OPEN FREQUENCY"
-        signal="link"
-        right={<span className="text-hud-strong">{CHANNELS.length} CHANNELS</span>}
-      />
+    <HUDFrame
+      header={
+        <HUDHeader
+          label="TRANSMIT"
+          status="OPEN FREQUENCY"
+          signal="link"
+          right={<span className="text-hud-strong">{CHANNELS.length} CHANNELS</span>}
+        />
+      }
+      footer={<HUDFooter left="SIGNAL OK" right="[ AWAITING REPLY ]" />}
+    >
+      {/* Sin título visible: el h1 existe para el lector de pantalla y para recibir el foco al navegar. */}
+      <h1 tabIndex={-1} className="sr-only">
+        {t.title}
+      </h1>
 
       {/* MAIN */}
       <div className="relative z-10 w-full max-w-3xl h-full pt-24 pb-28 px-4 md:px-8 flex flex-col justify-center">
@@ -92,13 +101,13 @@ export const Contact = () => {
                 );
               })}
 
-              <div className="text-af mt-5 animate-pulse">&gt; _</div>
+              <div className="text-af mt-5">
+                &gt; <Cursor />
+              </div>
             </div>
           </TerminalCard>
         </motion.div>
       </div>
-
-      <HUDFooter left="SIGNAL OK" right="[ AWAITING REPLY ]" />
     </HUDFrame>
   );
 };

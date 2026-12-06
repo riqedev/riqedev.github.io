@@ -21,35 +21,68 @@ function DialogClose({ ...props }: React.ComponentProps<typeof DialogPrimitive.C
   return <DialogPrimitive.Close data-slot="dialog-close" {...props} />;
 }
 
-function DialogOverlay({ className, ...props }: React.ComponentProps<typeof DialogPrimitive.Overlay>) {
+/* Entra en 200 ms y sale en 150 ms con la curva de la marca: salir es más rápido que entrar (DESIGN.md §6). */
+const overlayMotion =
+  "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 duration-200 ease-out data-[state=closed]:duration-150";
+const contentMotion =
+  "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-96 data-[state=open]:zoom-in-96 duration-200 ease-out data-[state=closed]:duration-150";
+
+function DialogOverlay({
+  className,
+  animated = true,
+  ...props
+}: React.ComponentProps<typeof DialogPrimitive.Overlay> & { animated?: boolean }) {
   return (
     <DialogPrimitive.Overlay
       data-slot="dialog-overlay"
-      className={cn(
-        "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed inset-0 z-50 bg-background/80 backdrop-blur-xs",
-        className
-      )}
+      className={cn(animated && overlayMotion, "fixed inset-0 z-50 bg-background/80 backdrop-blur-xs", className)}
       {...props}
     />
   );
 }
 
+/**
+ * `animated={false}`: aparece y desaparece al instante. Para lo que se abre muchas veces y con teclado
+ * (el MENU ⌘K): cualquier animación ahí se siente como lentitud.
+ *
+ * Al cerrar, el foco vuelve a lo que lo tenía al abrir. Radix solo lo devuelve a un `DialogTrigger`, y
+ * aquí los diálogos se abren con estado (cards de Work, botón del README, ⌘K): sin esto el foco caía al body.
+ */
 function DialogContent({
   className,
   children,
   showCloseButton = true,
+  animated = true,
+  onOpenAutoFocus,
+  onCloseAutoFocus,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean;
+  animated?: boolean;
 }) {
   const closeLabel = useCopy({ es: "Cerrar", en: "Close" });
+  const returnFocus = React.useRef<HTMLElement | null>(null);
   return (
     <DialogPortal data-slot="dialog-portal">
-      <DialogOverlay />
+      <DialogOverlay animated={animated} />
       <DialogPrimitive.Content
         data-slot="dialog-content"
+        onOpenAutoFocus={(e) => {
+          // Radix avisa antes de mover el foco: lo que está enfocado ahora es lo que abrió el diálogo.
+          const active = document.activeElement;
+          returnFocus.current = active instanceof HTMLElement && active !== document.body ? active : null;
+          onOpenAutoFocus?.(e);
+        }}
+        onCloseAutoFocus={(e) => {
+          onCloseAutoFocus?.(e);
+          const target = returnFocus.current;
+          if (e.defaultPrevented || !target?.isConnected) return;
+          e.preventDefault();
+          target.focus({ preventScroll: true });
+        }}
         className={cn(
-          "bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border p-6 shadow-lg duration-200 outline-none sm:max-w-lg",
+          animated && contentMotion,
+          "bg-background fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border p-6 shadow-lg outline-none sm:max-w-lg",
           className
         )}
         {...props}
