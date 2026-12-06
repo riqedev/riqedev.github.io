@@ -42,4 +42,4 @@ design/          fuentes HTML de la imagen OG y del wordmark del README de perfi
 
 Las reglas de marca, color, tipografía, componentes, movimiento y voz están en [`DESIGN.md`](./DESIGN.md).
 
-Atajos del sitio: `1–4` para navegar, `⌘K` para abrir el menú, `←/→` para recorrer proyectos en el modal.
+Atajos del sitio: `1–4` para navegar, `⌘K` para abrir el menú, flechas e `Inicio`/`Fin` para recorrer la grilla de Work y `←/→` (o deslizar la captura) para cambiar de proyecto en el PLAYBACK.
