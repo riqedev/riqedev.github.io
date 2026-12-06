@@ -7,6 +7,7 @@ import { HUDFrame } from "@/components/shared/HUDFrame";
 import { HUDHeader, HUDFooter } from "@/components/shared/HUDBar";
 import { TerminalCard } from "@/components/shared/TerminalCard";
 import { Cursor } from "@/components/shared/hud";
+import { useFirstVisit } from "@/hooks/useFirstVisit";
 import { useCopy, type Localized } from "@/lib/i18n";
 
 const COPY: Localized<{ title: string; copy: string; copied: string; send: string; open: string }> = {
@@ -17,6 +18,7 @@ const COPY: Localized<{ title: string; copy: string; copied: string; send: strin
 export const Contact = () => {
   const t = useCopy(COPY);
   const [copied, setCopied] = useState(false);
+  const first = useFirstVisit("contact");
 
   const handleCopy = async () => {
     try {
@@ -47,12 +49,13 @@ export const Contact = () => {
 
       {/* MAIN */}
       <div className="relative z-10 w-full max-w-3xl h-full pt-24 pb-28 px-4 md:px-8 flex flex-col justify-center">
+        {/* La entrada la hace este wrapper (solo la primera visita); la card no suma la suya. */}
         <motion.div
-          initial={{ opacity: 0, y: 8 }}
+          initial={first ? { opacity: 0, y: 8 } : false}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: DURATION.modal, ease: EASE_OUT }}
         >
-          <TerminalCard title="transmission.log" icon={Radio}>
+          <TerminalCard title="transmission.log" icon={Radio} enter={false}>
             <div className="p-5 md:p-7 font-mono text-xs md:text-sm space-y-1">
               <div className="text-muted-foreground mb-4">&gt; opening channels...</div>
 
@@ -62,7 +65,7 @@ export const Contact = () => {
                 return (
                   <motion.div
                     key={ch.label}
-                    initial={{ opacity: 0, y: 4 }}
+                    initial={first ? { opacity: 0, y: 4 } : false}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.2 + stagger(idx), duration: DURATION.ui, ease: EASE_OUT }}
                     className="flex items-center justify-between gap-3 py-3 border-b border-border/40 last:border-b-0"

@@ -23,6 +23,8 @@ interface TerminalCardProps extends HTMLMotionProps<"div"> {
   icon?: LucideIcon;
   headerAction?: ReactNode;
   delay?: number;
+  /** Entra subiendo 8px. `false` cuando la vista ya se vio en la sesión (ver `useFirstVisit`). */
+  enter?: boolean;
 }
 
 export const TerminalCard = ({
@@ -32,11 +34,12 @@ export const TerminalCard = ({
   className,
   headerAction,
   delay = 0,
+  enter = true,
   ...props
 }: TerminalCardProps) => {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 8 }}
+      initial={enter ? { opacity: 0, y: 8 } : false}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay, duration: DURATION.modal, ease: EASE_OUT }}
       className={cn(

@@ -7,6 +7,7 @@ import { DURATION, EASE_OUT } from "@/lib/motion";
 import { Wordmark } from "@/components/shared/Wordmark";
 import { BRAND_LIGHT } from "@/lib/brand-light";
 import { useCommandMenu } from "@/lib/command-menu";
+import { useFirstVisit } from "@/hooks/useFirstVisit";
 
 /**
  * HUD con referencia al visor de la Sony α6400: REC arriba a la izquierda, RAW y modo de AF arriba
@@ -14,7 +15,9 @@ import { useCommandMenu } from "@/lib/command-menu";
  * copia: batería, resolución y demás indicadores se omiten a propósito para no cargar la vista.
  */
 export const Home = () => {
-  const [focused, setFocused] = useState(false);
+  // La primera visita de la sesión enfoca el nombre; al volver, ya está enfocado y con la luz encendida.
+  const first = useFirstVisit("home");
+  const [focused, setFocused] = useState(!first);
   const reduce = useReducedMotion();
   const { setOpen } = useCommandMenu();
 
@@ -62,7 +65,7 @@ export const Home = () => {
       }
     >
       <div className="relative z-10 flex flex-col items-center px-6 text-center select-none">
-        <FocusPull onFocused={() => setFocused(true)}>
+        <FocusPull skip={!first} onFocused={() => setFocused(true)}>
           <h1
             tabIndex={-1}
             className="display cursor-default outline-none text-[14vw] text-foreground sm:text-[12.5vw] md:text-[11.5vw] lg:text-[9.5vw] xl:text-[8.25vw] 2xl:text-[7.5vw]"
@@ -75,7 +78,7 @@ export const Home = () => {
         {/* Entra junto con el enfoque del nombre, no después: con retraso, Chrome no lo cuenta como pintado
             hasta que termina el fade y el LCP en móvil subía ~0.9s. */}
         <motion.p
-          initial={{ opacity: 0, y: 6 }}
+          initial={first ? { opacity: 0, y: 6 } : false}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: DURATION.hero, ease: EASE_OUT }}
           className="osd mt-9 flex flex-col items-center gap-2 text-xs tracking-[0.28em] text-muted-foreground sm:text-sm md:mt-12 md:flex-row md:gap-5 md:text-base lg:text-lg"

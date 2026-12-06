@@ -18,6 +18,9 @@ const useSequence = () => useContext(SequenceContext);
 const ItemIndexContext = createContext<number | null>(null);
 const useItemIndex = () => useContext(ItemIndexContext);
 
+/** La terminal ya se reprodujo en la sesión: todo aparece impreso, sin tipear ni secuenciar. */
+const PlayedContext = createContext(false);
+
 interface AnimatedSpanProps extends MotionProps {
   children: React.ReactNode;
   delay?: number;
@@ -44,14 +47,16 @@ export const AnimatedSpan = ({ children, delay = 0, className, startOnView = fal
     }
   }, [sequence?.activeIndex, sequence?.sequenceStarted, hasStarted, itemIndex]);
 
-  const shouldAnimate = sequence ? hasStarted : startOnView ? isInView : true;
+  const played = useContext(PlayedContext);
+  const shouldAnimate = played || (sequence ? hasStarted : startOnView ? isInView : true);
 
+  // Una terminal imprime la línea de golpe: solo opacidad y corta, sin desplazamiento.
   return (
     <motion.div
       ref={elementRef}
-      initial={{ opacity: 0, y: -5 }}
-      animate={shouldAnimate ? { opacity: 1, y: 0 } : { opacity: 0, y: -5 }}
-      transition={{ duration: sequence ? 0.14 : 0.3, delay: sequence ? 0 : delay / 1000, ease: EASE_OUT }}
+      initial={played ? false : { opacity: 0 }}
+      animate={{ opacity: shouldAnimate ? 1 : 0 }}
+      transition={{ duration: sequence ? 0.08 : 0.3, delay: sequence ? 0 : delay / 1000, ease: EASE_OUT }}
       className={cn("grid text-sm font-normal tracking-tight", className)}
       onAnimationComplete={() => {
         if (!sequence) return;
@@ -95,7 +100,8 @@ export const TypingAnimation = ({
     [Component]
   );
 
-  const [displayedText, setDisplayedText] = useState<string>("");
+  const played = useContext(PlayedContext);
+  const [displayedText, setDisplayedText] = useState<string>(played ? children : "");
   const [started, setStarted] = useState(false);
   const elementRef = useRef<HTMLElement | null>(null);
   const isInView = useInView(elementRef as React.RefObject<Element>, {
@@ -107,6 +113,7 @@ export const TypingAnimation = ({
   const itemIndex = useItemIndex();
 
   useEffect(() => {
+    if (played) return;
     if (sequence && itemIndex !== null) {
       if (!sequence.sequenceStarted) return;
       if (started) return;
@@ -125,7 +132,7 @@ export const TypingAnimation = ({
 
     const startTimeout = setTimeout(() => setStarted(true), delay);
     return () => clearTimeout(startTimeout);
-  }, [delay, startOnView, isInView, started, sequence?.activeIndex, sequence?.sequenceStarted, itemIndex]);
+  }, [played, delay, startOnView, isInView, started, sequence?.activeIndex, sequence?.sequenceStarted, itemIndex]);
 
   useEffect(() => {
     if (!started) return;
@@ -161,9 +168,12 @@ interface TerminalProps {
   className?: string;
   sequence?: boolean;
   startOnView?: boolean;
+  /** Ya se reprodujo en la sesión: aparece todo impreso (ver `useFirstVisit`). */
+  played?: boolean;
 }
 
-export const Terminal = ({ children, title, className, sequence = true, startOnView = true }: TerminalProps) => {
+export const Terminal = ({ children, title, className, sequence: sequenceProp = true, startOnView = true, played = false }: TerminalProps) => {
+  const sequence = sequenceProp && !played;
   const containerRef = useRef<HTMLDivElement | null>(null);
   const isInView = useInView(containerRef as React.RefObject<Element>, {
     amount: 0.3,
@@ -212,7 +222,7 @@ export const Terminal = ({ children, title, className, sequence = true, startOnV
     </div>
   );
 
-  if (!sequence) return content;
+  if (!sequence) return <PlayedContext.Provider value={played}>{content}</PlayedContext.Provider>;
 
   return <SequenceContext.Provider value={contextValue}>{content}</SequenceContext.Provider>;
 };

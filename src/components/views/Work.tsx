@@ -10,6 +10,7 @@ import { HUDHeader, HUDFooter } from "@/components/shared/HUDBar";
 import { Chip } from "@/components/shared/hud";
 import { stagger } from "@/lib/motion";
 import { useCopy, type Localized } from "@/lib/i18n";
+import { useFirstVisit } from "@/hooks/useFirstVisit";
 
 const CATEGORIES = ["REACT", "PYTHON", "JAVA", "PHP"] as const;
 type Category = (typeof CATEGORIES)[number];
@@ -64,6 +65,8 @@ export const Work = () => {
   );
 
   const showPlaceholder = activeCategory === null && projectsData.length < 8;
+  // Las cards entran con stagger solo la primera vez en la sesión.
+  const first = useFirstVisit("work");
 
   return (
     <HUDFrame
@@ -136,6 +139,7 @@ export const Work = () => {
                   title={project.title}
                   icon={Code2}
                   delay={stagger(idx)}
+                  enter={first}
                   role="button"
                   tabIndex={0}
                   onClick={() => setSelectedIndex(idx)}

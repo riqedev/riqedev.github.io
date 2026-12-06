@@ -45,21 +45,24 @@ export const ViewfinderCorners = ({
 /**
  * Focus pull: el sujeto entra desenfocado y se vuelve nítido. Es el único momento
  * orquestado del sitio. `onFocused` avisa cuando terminó (para encender el indicador de foco).
+ * `skip`: el sujeto ya está enfocado (volver al Home en la misma sesión no repite el momento).
  */
 export const FocusPull = ({
   children,
   onFocused,
+  skip = false,
   className,
 }: {
   children: ReactNode;
   onFocused?: () => void;
+  skip?: boolean;
   className?: string;
 }) => {
   const reduce = useReducedMotion();
   return (
     <motion.div
       className={className}
-      initial={reduce ? false : { opacity: 0, filter: "blur(10px)", scale: 1.015 }}
+      initial={reduce || skip ? false : { opacity: 0, filter: "blur(10px)", scale: 1.015 }}
       animate={{ opacity: 1, filter: "blur(0px)", scale: 1 }}
       transition={{ duration: DURATION.hero, ease: EASE_OUT }}
       onAnimationComplete={onFocused}

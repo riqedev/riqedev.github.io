@@ -13,6 +13,7 @@ import { Cursor } from "@/components/shared/hud";
 import { DURATION, EASE_OUT } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { useScrollEdges } from "@/hooks/useScrollEdges";
+import { useFirstVisit } from "@/hooks/useFirstVisit";
 import { useLocale, type Localized } from "@/lib/i18n";
 
 const EXPERIENCE_LOGS: { timestamp: string; level: string; msg: string; details: Localized; status: string }[] = [
@@ -153,6 +154,8 @@ export const Profile = () => {
   const t = COPY[locale];
   const scrollRef = useRef<HTMLDivElement>(null);
   const edges = useScrollEdges(scrollRef);
+  // El career.log tipea y las cards entran solo la primera vez en la sesión; al volver, todo está en su lugar.
+  const first = useFirstVisit("profile");
 
   return (
     <HUDFrame
@@ -190,13 +193,14 @@ export const Profile = () => {
       >
         {/* COL 1: EXPERIENCE LOG */}
         <motion.div
-          initial={{ y: 8, opacity: 0 }}
+          initial={first ? { y: 8, opacity: 0 } : false}
           animate={{ y: 0, opacity: 1 }}
           transition={{ duration: DURATION.modal, ease: EASE_OUT }}
           className="lg:col-span-4 lg:h-full flex flex-col mb-4 lg:mb-0"
         >
           <Terminal
             title="career.log"
+            played={!first}
             className="h-auto lg:h-full w-full max-w-none max-h-none lg:max-h-screen text-[11px] md:text-xs font-mono leading-relaxed"
           >
             <TypingAnimation duration={35} className="text-muted-foreground mb-4">&gt; tail -f /var/log/career.log</TypingAnimation>
@@ -244,6 +248,7 @@ export const Profile = () => {
             icon={User}
             className="md:col-span-2 lg:row-span-7 relative group overflow-hidden"
             delay={0.2}
+            enter={first}
             headerAction={
               <Button
                 variant="ghost"
@@ -331,6 +336,7 @@ export const Profile = () => {
             icon={Cpu}
             className="md:col-span-1 lg:row-span-5 relative overflow-hidden"
             delay={0.3}
+            enter={first}
           >
             <ScrollArea fade className="lg:h-full p-6">
               <div className="font-mono text-xs md:text-sm leading-relaxed select-text">
@@ -392,6 +398,7 @@ export const Profile = () => {
             headerAction={<span className="font-mono text-[11px] text-hud-faint tabular-nums">{certifications.length} files</span>}
             className="md:col-span-1 lg:row-span-5 relative overflow-hidden"
             delay={0.4}
+            enter={first}
           >
             <ScrollArea fade className="lg:h-full p-0 [&_[data-slot=scroll-area-viewport]>div]:block!">
               <div className="flex flex-col">
