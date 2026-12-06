@@ -112,37 +112,13 @@ export const ProjectModal = ({ projects, index, onIndexChange, onClose, animated
         // del panel, con franjas negras de 250px arriba y abajo.
         className="flex max-h-[88dvh] flex-col gap-0 overflow-hidden rounded-xl border-(--window-border) bg-card p-0 shadow-(--shadow-window) sm:max-w-2xl lg:w-auto lg:max-w-none lg:max-h-none lg:flex-row"
       >
-        {/* PLAYBACK: imagen. El nombre de la View Transition va en el panel entero (captura + velo + OSD): viaja
-            desde el encuadre de la card (también 4:3, así el viaje es una escala pura, sin deformarse) y lo de
-            encima se funde durante el viaje. Ancho tope 960px, el de las capturas: más grande se ablandan. */}
-        <div
-          style={{ viewTransitionName: transitionName }}
-          className="relative aspect-[4/3] shrink-0 overflow-hidden bg-black select-none max-lg:max-h-[45dvh] lg:w-[min(960px,calc(80dvh*4/3),calc(92vw-24rem))] xl:w-[min(960px,calc(80dvh*4/3),calc(92vw-26rem))]"
-        >
-          <motion.div
-            drag={total > 1 ? "x" : false}
-            dragMomentum={false}
-            onDragEnd={swipe}
-            style={{ x }}
-            className="h-full w-full touch-pan-y"
-          >
-            <img
-              key={project.imageUrl}
-              src={project.imageUrl}
-              alt={`${t.screenshot} ${project.title}`}
-              decoding="async"
-              draggable={false}
-              data-playback-shot=""
-              // La toma entera, como la muestra la cámara en reproducción. El panel ya es 4:3; `contain` cubre una captura
-              // de otra proporción y el móvil bajo, donde el panel tiene alto tope.
-              className="pointer-events-none h-full w-full object-contain"
-            />
-          </motion.div>
-          {/* Velo solo arriba, donde va el OSD: la captura se ve con su color, sin una sombra encima. Abajo ya no hay
-              tags: repetían el Stack de la columna de al lado. */}
-          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-linear-to-b from-black/50 to-transparent" />
-
-          <div className="osd pointer-events-none absolute inset-x-5 top-5 flex items-center justify-between text-[10px] text-white/80 md:inset-x-7 md:top-6">
+        {/* PLAYBACK. El OSD va en una franja negra sobre la toma, como la pantalla de información de la α6400 en
+            reproducción, y no encima de la captura: en las que son un pantallazo del sitio (sin el fondo de Shots), el
+            "PLAYBACK" caía justo sobre el título de la app y no se leía ninguno de los dos. Un velo oscuro solo lo
+            atenuaba, y sobre un header claro se veía como una mancha. Ancho tope 960px, el de las capturas: más grande
+            se ablandan. */}
+        <div className="flex shrink-0 flex-col bg-black select-none lg:w-[min(960px,calc((80dvh-2.25rem)*4/3),calc(92vw-24rem))] xl:w-[min(960px,calc((80dvh-2.25rem)*4/3),calc(92vw-26rem))]">
+          <div className="osd flex h-9 shrink-0 items-center justify-between px-4 text-[10px] text-white/80 md:px-5">
             <span className="flex items-center gap-1.5">
               <Play size={10} className="fill-current" aria-hidden="true" />
               PLAYBACK
@@ -160,6 +136,32 @@ export const ProjectModal = ({ projects, index, onIndexChange, onClose, animated
             </span>
           </div>
 
+          {/* La View Transition va en la toma, 4:3 como el encuadre de la card: el viaje es una escala pura, sin
+              deformarse. La franja del OSD llega con el fundido del modal. */}
+          <div
+            style={{ viewTransitionName: transitionName }}
+            className="relative aspect-[4/3] w-full overflow-hidden max-lg:max-h-[45dvh]"
+          >
+            <motion.div
+              drag={total > 1 ? "x" : false}
+              dragMomentum={false}
+              onDragEnd={swipe}
+              style={{ x }}
+              className="h-full w-full touch-pan-y"
+            >
+              <img
+                key={project.imageUrl}
+                src={project.imageUrl}
+                alt={`${t.screenshot} ${project.title}`}
+                decoding="async"
+                draggable={false}
+                data-playback-shot=""
+                // La toma entera, sin nada encima. `contain` cubre una captura de otra proporción y el móvil bajo, donde
+                // la toma tiene alto tope.
+                className="pointer-events-none h-full w-full object-contain"
+              />
+            </motion.div>
+          </div>
         </div>
 
         {/* INFO. En lg la columna no aporta alto (el contenido va en absoluto): la fila mide lo que la toma y lo que
