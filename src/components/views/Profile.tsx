@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode } from "react";
 import { motion } from "motion/react";
-import { Cpu, User, ArrowUpRight, Award, Camera, Bike, Keyboard, Rss, Maximize2, type LucideIcon } from "lucide-react";
+import { Cpu, User, ArrowUpRight, Award, Maximize2 } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { certifications } from "@/types/generalTypes";
@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 import { useScrollEdges } from "@/hooks/useScrollEdges";
 import { useFirstVisit } from "@/hooks/useFirstVisit";
 import { useLocale, type Localized } from "@/lib/i18n";
+import { CHANNELS, FLICKR } from "@/lib/channels";
 
 const EXPERIENCE_LOGS: { timestamp: string; level: string; msg: string; details: Localized; status: string }[] = [
   {
@@ -64,73 +65,59 @@ const CORE_STACK = [
   "Astro",
 ];
 
-const TOOLING_STACK = ["TailwindCSS", "Framer Motion", "Vite", "Expo", "Figma", "Git", "Docker", "Vercel", "PM2", "Firebase"];
+const TOOLING_STACK = ["TailwindCSS", "Motion", "Vite", "Expo", "Figma", "Git", "Docker", "Vercel", "PM2", "Firebase"];
 
-const HOBBIES: { label: Localized; icon: LucideIcon; href?: string }[] = [
-  { label: { es: "Fotografía", en: "Photography" }, icon: Camera, href: "https://www.flickr.com/photos/breathnshoot/" },
-  { label: { es: "Mech Keebs", en: "Mech Keebs" }, icon: Keyboard },
-  { label: { es: "Ciclismo", en: "Cycling" }, icon: Bike },
-  { label: { es: "Blog", en: "Blog" }, icon: Rss, href: "https://riqedev-blog.vercel.app/" },
+const BLOG_URL = CHANNELS.find((c) => c.label === "Blog")?.href;
+
+/** Hobbies como palabras, no pictogramas. Los que tienen dónde verse llevan el sitio; Mech Keebs es una tecla. */
+const HOBBIES: { label: Localized; href?: string; site?: string; keycap?: boolean }[] = [
+  { label: { es: "Fotografía", en: "Photography" }, href: FLICKR.href, site: "Flickr" },
+  { label: { es: "Mech Keebs", en: "Mech Keebs" }, keycap: true },
+  { label: { es: "Ciclismo", en: "Cycling" } },
+  { label: { es: "Blog", en: "Blog" }, href: BLOG_URL, site: "riqedev-blog" },
 ];
 
 const COPY: Localized<{
   title: string;
   hello: string;
-  bio: ReactNode;
-  quote: string;
+  intro: ReactNode;
+  brand: string;
   offCode: string;
   openBio: string;
   openReadme: string;
+  readMore: string;
 }> = {
   es: {
     title: "Perfil",
     hello: "Hola, soy Enrique",
-    bio: (
-      <>
-        <p>
-          <strong>Ingeniero Civil Informático</strong> con mención en <strong>desarrollo de software</strong>, con +3
-          años de experiencia en el diseño e implementación de soluciones tecnológicas, especializado en proyectos de
-          IoT y automatización industrial. He liderado iniciativas para la integración de dispositivos conectados, el
-          análisis de datos en tiempo real y el desarrollo de sistemas escalables, contribuyendo a la optimización de
-          procesos industriales y la mejora de la eficiencia operativa.
-        </p>
-        <p>
-          Actualmente me desempeño como <strong>ingeniero de software</strong>, uniendo el desarrollo digital con la
-          operación industrial. Desarrollo el stack completo: desde interfaces web en <strong>React</strong> y
-          aplicaciones móviles con <strong>React Native</strong>, hasta la lógica de backend en{" "}
-          <strong>Python</strong>, <strong>Node.js</strong> y <strong>PHP</strong>. Paso gran parte del tiempo
-          diseñando dashboards en tiempo real, APIs RESTful y sistemas que automatizan procesos industriales complejos.
-        </p>
-      </>
+    intro: (
+      <p>
+        Soy ingeniero de software. Hago plataformas IoT de punta a punta: el portal web en <strong>React</strong>, las
+        apps Android para los equipos en terreno, los dashboards de monitoreo y los backends en <strong>Python</strong>{" "}
+        y <strong>Node.js</strong>.
+      </p>
     ),
-    quote: "\"Siempre busco nuevas formas de mejorar para entregar lo mejor de mí en cada desafío.\"",
+    brand: "Diseño y construyo software hasta el último detalle.",
     offCode: "Fuera del código",
     openBio: "Abrir bio completa",
     openReadme: "Abrir README completo",
+    readMore: "README completo",
   },
   en: {
     title: "Profile",
     hello: "Hi, I'm Enrique",
-    bio: (
-      <>
-        <p>
-          <strong>Software Engineer</strong> with 3+ years designing and building technology solutions, specialized
-          in IoT and industrial automation. I've led
-          initiatives to integrate connected devices, analyze real-time data and build scalable systems that optimize
-          industrial processes and improve operational efficiency.
-        </p>
-        <p>
-          In my current role I bridge digital development and industrial operations. I build the full stack: from web interfaces in <strong>React</strong> and mobile apps with{" "}
-          <strong>React Native</strong> to backend logic in <strong>Python</strong>, <strong>Node.js</strong> and{" "}
-          <strong>PHP</strong>. I spend much of my time designing real-time dashboards, RESTful APIs and systems that
-          automate complex industrial processes.
-        </p>
-      </>
+    intro: (
+      <p>
+        I'm a software engineer. I build end-to-end IoT platforms: the web portal in <strong>React</strong>, the
+        Android apps field teams use, the monitoring dashboards and the backends in <strong>Python</strong> and{" "}
+        <strong>Node.js</strong>.
+      </p>
     ),
-    quote: "\"I'm always looking for new ways to improve and give my best in every challenge.\"",
+    brand: "I design and build software down to the last detail.",
     offCode: "Outside of code",
     openBio: "Open full bio",
     openReadme: "Open full README",
+    readMore: "Full README",
   },
 };
 
@@ -246,7 +233,7 @@ export const Profile = () => {
           <TerminalCard
             title="README.md"
             icon={User}
-            className="md:col-span-2 lg:row-span-7 relative group overflow-hidden"
+            className="md:col-span-2 lg:row-span-6 relative group overflow-hidden"
             delay={0.2}
             enter={first}
             headerAction={
@@ -274,56 +261,60 @@ export const Profile = () => {
                       className="size-12 shrink-0 rounded-full ring-1 ring-border ring-offset-2 ring-offset-card md:size-14"
                     />
                     <div className="grid gap-1">
-                      <h2 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-foreground md:text-2xl">
-                        {t.hello} <span className="text-2xl">👋🏽</span>
-                      </h2>
+                      <h2 className="text-xl font-semibold tracking-tight text-foreground md:text-2xl">{t.hello}</h2>
                       <p className="font-mono text-[11px] text-hud">Software Engineer @ CTR // Chile</p>
                     </div>
                   </div>
-                  <div className="space-y-4 text-sm md:text-base text-muted-foreground leading-relaxed">
-                    {t.bio}
-                    <p className="text-foreground/80 italic border-l-2 border-foreground/25 pl-3">{t.quote}</p>
+                  <div className="text-sm md:text-base text-muted-foreground leading-relaxed">{t.intro}</div>
+                  {/* La frase de la marca (riqe-brand: concepto de riqedev), dicha por él. El botón va en la misma
+                      línea: en un 14" con la barra del navegador (~880px de alto) así el README no se corta. */}
+                  <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+                  <p className="text-sm md:text-base leading-relaxed font-semibold tracking-tight text-foreground">{t.brand}</p>
+                  <button
+                    type="button"
+                    onClick={() => setShowBio(true)}
+                    className="osd pressable flex h-7 shrink-0 items-center gap-1.5 rounded-xs border border-border px-2.5 text-[10px] text-muted-foreground outline-none hover:border-foreground/30 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60"
+                  >
+                    <Maximize2 size={11} aria-hidden="true" />
+                    {t.readMore}
+                  </button>
                   </div>
                 </div>
 
                 <div className="pt-6 border-t border-border lg:pt-0 lg:border-t-0 lg:border-l lg:pl-8">
-                  <h3 className="osd text-[10px] text-hud mb-4">
-                    {t.offCode}
-                  </h3>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-3">
+                  <h3 className="osd text-[10px] text-hud mb-3">{t.offCode}</h3>
+                  <ul className="flex flex-col">
                     {HOBBIES.map((h) => {
-                      const inner = (
-                        <>
-                          {h.href && (
-                            <ArrowUpRight
-                              size={12}
-                              aria-hidden="true"
-                              className="absolute top-2 right-2 text-hud-faint transition-colors group-hover/item:text-foreground"
-                            />
-                          )}
-                          <h.icon size={22} aria-hidden="true" className="text-muted-foreground transition-colors group-hover/item:text-foreground" />
-                          <span className="text-xs font-medium">{h.label[locale]}</span>
-                        </>
-                      );
-                      const base =
-                        "group/item relative flex flex-col items-center gap-2 rounded-lg border border-border/70 p-3 text-center";
-                      return h.href ? (
-                        <a
-                          key={h.label.en}
-                          href={h.href}
-                          target="_blank"
-                          rel="noreferrer"
-                          className={`${base} transition-[transform,border-color,background-color] duration-200 ease-(--ease-out) outline-none hover:-translate-y-0.5 hover:border-foreground/25 hover:bg-muted/30 focus-visible:ring-2 focus-visible:ring-ring/60`}
-                        >
-                          {inner}
-                        </a>
+                      const label = h.keycap ? (
+                        // Una tecla de verdad: al presionarla baja y su faldón desaparece (la base no se mueve).
+                        <span className="inline-flex h-7 cursor-default items-center rounded-md border border-border bg-card px-2.5 shadow-[0_2px_0_0_var(--color-border)] transition-[translate,box-shadow] duration-100 ease-out select-none active:translate-y-0.5 active:shadow-none">
+                          {h.label[locale]}
+                        </span>
                       ) : (
-                        <div key={h.label.en} className={base}>
-                          {inner}
-                        </div>
+                        <span>{h.label[locale]}</span>
+                      );
+                      return (
+                        <li key={h.label.en} className="border-t border-border first:border-t-0">
+                          {h.href ? (
+                            <a
+                              href={h.href}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="group/item flex min-h-11 items-center justify-between gap-3 text-sm font-medium text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+                            >
+                              {label}
+                              <span className="osd flex items-center gap-1 text-[10px] text-hud transition-colors group-hover/item:text-foreground">
+                                {h.site}
+                                <ArrowUpRight size={11} aria-hidden="true" />
+                              </span>
+                            </a>
+                          ) : (
+                            <div className="flex min-h-11 items-center text-sm font-medium text-foreground">{label}</div>
+                          )}
+                        </li>
                       );
                     })}
-                  </div>
+                  </ul>
                 </div>
               </div>
             </ScrollArea>
@@ -334,7 +325,7 @@ export const Profile = () => {
           <TerminalCard
             title="package.json"
             icon={Cpu}
-            className="md:col-span-1 lg:row-span-5 relative overflow-hidden"
+            className="md:col-span-1 lg:row-span-6 relative overflow-hidden"
             delay={0.3}
             enter={first}
           >
@@ -396,7 +387,7 @@ export const Profile = () => {
             title="licenses.txt"
             icon={Award}
             headerAction={<span className="font-mono text-[11px] text-hud-faint tabular-nums">{certifications.length} files</span>}
-            className="md:col-span-1 lg:row-span-5 relative overflow-hidden"
+            className="md:col-span-1 lg:row-span-6 relative overflow-hidden"
             delay={0.4}
             enter={first}
           >

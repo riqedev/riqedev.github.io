@@ -57,6 +57,8 @@ No se tocan por Lighthouse:
 
 **Social card:** `public/og.png` (1200×630), generada desde `design/og.html`.
 
+**La frase en el sitio:** el README de Profile cierra con "Diseño y construyo software hasta el último detalle." (EN: "I design and build software down to the last detail."), dicha por él, en `font-semibold` y sin comillas: no es una cita, es la marca.
+
 ### Por qué esta marca (decisión 2026-11-17, preset R01 del laboratorio de wordmark, ya retirado)
 
 > Histórico. Los puntos 3 a 5 hablan del punto rojo REC, que desde el 2026-11-20 pertenece a riqe (la persona). En riqedev el punto es `--af`. El razonamiento de forma (círculo dibujado, grosor del trazo, lugar exacto) sigue vigente.
@@ -163,7 +165,8 @@ Headings con `text-wrap: balance`, párrafos con `text-wrap: pretty` (global en 
 
 | Pieza | Archivo | Notas |
 | --- | --- | --- |
-| `HUDFrame` | `shared/HUDFrame.tsx` | Grid técnico + borde de visor + transición de ruta (fade 150/100ms, sin blur) |
+| `Viewfinder` | `shared/Viewfinder.tsx` | El visor: grid técnico + borde con esquinas. Montado **una vez** en App: no parpadea entre rutas |
+| `HUDFrame` | `shared/HUDFrame.tsx` | Escena de cada vista. Slots `header`/`footer` (el HUD, fuera del fade: sus valores saltan al cambiar de ruta) + contenido con el corte de ruta (opacidad 150/100 ms, sin blur). Enfoca el h1 al navegar |
 | `HUDHeader` / `HUDFooter` | `shared/HUDBar.tsx` | Props: `label`, `status`, `signal`, `live`, `center`, `right`. El footer se oculta en mobile (lo tapaba el dock) |
 | `SignalDot` | `shared/hud.tsx` | Solo `live` (REC, ONLINE) pulsa |
 | `ViewfinderCorners` | `shared/hud.tsx` | Esquinas de visor; `thick` para el AF |
@@ -174,8 +177,8 @@ Headings con `text-wrap: balance`, párrafos con `text-wrap: pretty` (global en 
 | `Cursor` | `shared/hud.tsx` | Cursor de terminal `_`: parpadea encendido/apagado (`animate-blink`), sin fundido. Quieto con movimiento reducido |
 | Diálogos | `ui/dialog.tsx` | Entran en 200 ms y salen en 150 ms con `--ease-out`, desde 0.96. Al cerrar, el foco vuelve a lo que abrió el diálogo. `animated={false}` para el MENU |
 | `CommandMenu` | `layout/CommandMenu.tsx` | MENU (⌘K o botón del dock): secciones, proyectos, canales, tema. cmdk vía shadcn `command` adaptado. Sin animación al abrir ni al cerrar |
-| `TerminalCard` + `WindowDots` | `shared/TerminalCard.tsx` | Bloque base de Profile, Work, Contact. Semáforos grises en reposo |
-| `ProjectModal` | `shared/ProjectModal.tsx` | Modo PLAYBACK: contador `100-0001 / 0008`, navegación ←/→. Capturas siempre a color |
+| `TerminalCard` + `WindowDots` | `shared/TerminalCard.tsx` | Bloque base de Profile, Work, Contact. Semáforos grises en reposo. `enter` (entrada solo la primera visita), `pressable` (se hunde a 0.985 al presionarla) |
+| `ProjectModal` | `shared/ProjectModal.tsx` | Modo PLAYBACK: contador `100-0001 / 0008` (`lib/playback.ts`), navegación ←/→ instantánea, deslizar la captura cambia de toma. Se abre desde la card con View Transition: la captura viaja de la card al modal y vuelve al cerrar. Capturas siempre a color |
 | `BioPopup` | `shared/BioPopup.tsx` | README.md completo, Radix Dialog (focus trap, Escape) |
 | Íconos de marca | `icons/brand.tsx` | GitHub/LinkedIn en SVG (lucide 1.x eliminó los de marca) |
 
@@ -213,17 +216,25 @@ El dock es la única superficie translúcida: `bg-card/75 backdrop-blur-xl backd
 | `DURATION.hero` | 800ms | Focus pull. Uno por vista. |
 | `--duration-power-on` | 400ms | Encendido de la luz de la marca (transición de `fill`), al confirmar el foco del hero |
 | `animate-blink` | 1s, `steps(1)` | Cursor de terminal: encendido y apagado, sin fundido |
+| `SPRING` | crítico, `visualDuration` 0.35 | Reacomodos que muestran qué cambió (filtro de Work), deslizar en PLAYBACK |
+| `SPRING_POINTER` | crítico, `visualDuration` 0.2 | Lo que sigue al puntero (magnificación del dock) |
+| `PRESS_SCALE` | 0.985 | Presión de superficies grandes (cards). Los botones usan 0.97 (`.pressable`) |
+| PLAYBACK (View Transition) | 360 / 260ms | La captura viaja card → modal con `--ease-drawer`; la raíz funde con `--ease-out` |
 
 Los tokens viven en `src/index.css` (CSS) y `src/lib/motion.ts` (motion/react).
 
 **Reglas:**
 - Salir es más rápido que entrar. Nada aparece desde `scale(0)`: mínimo 0.95 + opacidad.
+- **El visor nunca se corta.** Al cambiar de sección solo el contenido hace el corte; el grid, las esquinas y el HUD no bajan de opacidad. Los valores del OSD cambian de golpe, como en la cámara al cambiar de modo.
+- **Una vez por sesión.** El focus pull, el tipeo del career.log y las entradas con stagger ocurren la primera vez que se visita la sección en la carga de la página (`useFirstVisit`). Al volver con el dock o con 1–4, todo ya está en su lugar. Recargar vuelve a empezar.
+- **El HUD responde a lo que se mira.** En Work, la toma bajo el puntero o con foco muestra su número de archivo en el footer (`100-0003 / 0008`), como la vista índice de la cámara. Cambia de golpe, sin animación.
+- **View Transitions con nombre de tipo.** Cada una marca `<html>` con `vt-<tipo>` (`lib/view-transition.ts`) para que su CSS no pise al de otra: el tema anula el fundido de la raíz y revela con un círculo; el PLAYBACK funde la raíz y hace viajar la captura. Sin soporte o con movimiento reducido, el modal entra con su zoom normal.
 - Las acciones de teclado (1–4, ⌘K, ←/→) no animan la lista ni el contenido. El MENU ⌘K tampoco anima al abrir ni al cerrar: se usa muchas veces y con teclado.
 - Nada de curvas sueltas: todo sale de `--ease-out` / `EASE_OUT` (o `--ease-in-out` para movimiento en pantalla). Ni `"easeOut"` de motion ni el `ease` por defecto de tw-animate, ni `transition-all`.
 - Stagger de 30–80ms, no uniforme (`stagger(i)`).
 - **El texto principal de la vista no espera a otra animación.** Lighthouse toma como LCP el bloque de texto más grande (en el Home, el rol bajo el nombre), y un elemento con opacidad 0 no cuenta hasta que aparece: encadenarlo con `delay` detrás del focus pull subió el LCP móvil ~0.9s. Entra junto con el momento hero; `delay` y stagger, solo para lo secundario.
 - Tooltips: un solo `TooltipProvider` por grupo (350ms de delay, los vecinos abren al instante).
-- Con `prefers-reduced-motion`: sin desplazamientos, pulsos ni desenfoque; el foco aparece ya confirmado.
+- Con `prefers-reduced-motion`: sin desplazamientos, pulsos ni desenfoque; el foco aparece ya confirmado. El dock no se magnifica y el PLAYBACK no viaja desde la card.
 
 ---
 

@@ -47,6 +47,8 @@ const COPY: Localized<{
   title: string;
   subtitle: string;
   close: string;
+  backgroundHeading: string;
+  background: ReactNode;
   roleHeading: string;
   role: ReactNode;
   outsideHeading: string;
@@ -56,6 +58,25 @@ const COPY: Localized<{
     title: "Ingeniero & creativo",
     subtitle: "// bio completa, fuera del log",
     close: "Cerrar bio",
+    backgroundHeading: "Trayectoria",
+    background: (
+      <>
+        <p>
+          <Strong>Ingeniero Civil Informático</Strong> con mención en <Strong>desarrollo de software</Strong>, con +3
+          años de experiencia en el diseño e implementación de soluciones tecnológicas, especializado en proyectos de
+          IoT y automatización industrial. He liderado iniciativas para la integración de dispositivos conectados, el
+          análisis de datos en tiempo real y el desarrollo de sistemas escalables, contribuyendo a la optimización de
+          procesos industriales y la mejora de la eficiencia operativa.
+        </p>
+        <p>
+          Actualmente me desempeño como <Strong>ingeniero de software</Strong>, uniendo el desarrollo digital con la
+          operación industrial. Desarrollo el stack completo: desde interfaces web en <Strong>React</Strong> y
+          aplicaciones móviles con <Strong>React Native</Strong>, hasta la lógica de backend en <Strong>Python</Strong>,{" "}
+          <Strong>Node.js</Strong> y <Strong>PHP</Strong>. Paso gran parte del tiempo diseñando dashboards en tiempo
+          real, APIs RESTful y sistemas que automatizan procesos industriales complejos.
+        </p>
+      </>
+    ),
     roleHeading: "Rol",
     role: (
       <>
@@ -101,6 +122,22 @@ const COPY: Localized<{
     title: "Engineer & creative",
     subtitle: "// full bio, off the log",
     close: "Close bio",
+    backgroundHeading: "Background",
+    background: (
+      <>
+        <p>
+          <Strong>Software Engineer</Strong> with 3+ years designing and building technology solutions, specialized in
+          IoT and industrial automation. I've led initiatives to integrate connected devices, analyze real-time data and
+          build scalable systems that optimize industrial processes and improve operational efficiency.
+        </p>
+        <p>
+          In my current role I bridge digital development and industrial operations. I build the full stack: from web
+          interfaces in <Strong>React</Strong> and mobile apps with <Strong>React Native</Strong> to backend logic in{" "}
+          <Strong>Python</Strong>, <Strong>Node.js</Strong> and <Strong>PHP</Strong>. I spend much of my time designing
+          real-time dashboards, RESTful APIs and systems that automate complex industrial processes.
+        </p>
+      </>
+    ),
     roleHeading: "Role",
     role: (
       <>
@@ -142,7 +179,11 @@ const COPY: Localized<{
   },
 };
 
-/** README.md abierto "en el editor": la bio completa. Radix Dialog aporta focus trap y Escape. */
+/**
+ * README.md abierto "en el editor": la bio completa (trayectoria, rol, fuera del código). El card de Profile
+ * muestra solo la intro y la frase de la marca; todo lo largo vive aquí, en una sola fuente.
+ * Radix Dialog aporta focus trap y Escape.
+ */
 export const BioPopup = ({ open, onOpenChange }: BioPopupProps) => {
   const t = useCopy(COPY);
   return (
@@ -177,6 +218,11 @@ export const BioPopup = ({ open, onOpenChange }: BioPopupProps) => {
                 {t.subtitle}
               </DialogDescription>
             </header>
+
+            <section className="max-w-prose space-y-4">
+              <h3 className="osd text-[10px] text-hud">{t.backgroundHeading}</h3>
+              {t.background}
+            </section>
 
             <section className="max-w-prose space-y-4">
               <h3 className="osd text-[10px] text-hud">{t.roleHeading}</h3>
