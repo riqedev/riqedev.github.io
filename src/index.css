@@ -5,6 +5,14 @@
 @import "@fontsource-variable/jetbrains-mono/wght.css";
 
 @custom-variant dark (&:is(.dark *));
+/* Pantalla compacta: un teléfono, o cualquier ventana de 700px de alto o menos (teléfono horizontal, laptop baja). Ahí
+   lo fijo de una vista (título, filtros) se desplaza con el contenido: solo el HUD y el dock quedan fijos. */
+/* En bloque: en la forma corta, Tailwind lee la coma del @media como una lista de selectores y pierde la segunda condición. */
+@custom-variant compact {
+  @media (max-width: 767px), (max-height: 700px) {
+    @slot;
+  }
+}
 
 /*
  * TAKE 01 design tokens. La documentación vive en DESIGN.md.

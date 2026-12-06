@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { flushSync } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
 import { AnimatePresence, useReducedMotion } from "motion/react";
@@ -14,6 +14,8 @@ import { DURATION, EASE_OUT, stagger } from "@/lib/motion";
 import { fileNumber, isProtected, pad4 } from "@/lib/playback";
 import { useCopy, type Localized } from "@/lib/i18n";
 import { useFirstVisit } from "@/hooks/useFirstVisit";
+import { useScrollEdges } from "@/hooks/useScrollEdges";
+import { cn } from "@/lib/utils";
 import { canViewTransition, PLAYBACK_SHOT, settle, startViewTransition } from "@/lib/view-transition";
 
 const CATEGORIES = ["REACT", "PYTHON", "JAVA", "PHP"] as const;
@@ -41,8 +43,16 @@ const shotOf = (title: string | undefined) =>
 /** ¿Se ve dentro de su área de scroll? (el rollo puede haber quedado fuera tras recorrerlo con ←/→) */
 const isVisible = (el: HTMLElement) => {
   const r = el.getBoundingClientRect();
-  const box = el.closest("[data-slot=scroll-area-viewport]")?.getBoundingClientRect() ?? { top: 0, bottom: window.innerHeight };
-  return r.bottom > box.top && r.top < box.bottom;
+  // Lo que recorta puede ser el ScrollArea del rollo o, en pantallas compactas, la columna entera que se desplaza.
+  let top = 0;
+  let bottom = window.innerHeight;
+  for (let p = el.parentElement; p; p = p.parentElement) {
+    if (getComputedStyle(p).overflowY === "visible") continue;
+    const box = p.getBoundingClientRect();
+    top = Math.max(top, box.top);
+    bottom = Math.min(bottom, box.bottom);
+  }
+  return r.bottom > top && r.top < bottom;
 };
 
 const COPY: Localized<{ title: string; since: string; filter: string; details: string; protect: string }> = {
@@ -98,6 +108,9 @@ export const Work = () => {
   // El PLAYBACK se abrió con View Transition: el modal no suma su propia animación y se cierra igual.
   const [viaTransition, setViaTransition] = useState(false);
   const reduce = useReducedMotion();
+  // Columna que se desplaza entera en pantallas compactas: difumina el borde que corta, como Profile en móvil.
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const edges = useScrollEdges(scrollRef);
 
   // Si el pedido llega estando ya en Work, la vista no se vuelve a montar y el estado inicial no lo ve: se
   // atiende al cambiar (ajuste durante el render). Antes el menú se cerraba y el proyecto no se abría. Se
@@ -224,24 +237,37 @@ export const Work = () => {
         />
       }
     >
-      <div className="relative z-10 flex h-full w-full max-w-400 flex-col gap-4 px-4 pt-24 pb-28 md:px-8">
-        <div className="flex shrink-0 items-end justify-between gap-4 border-b border-border/60 pb-4">
-          <div>
-            <h1 tabIndex={-1} className="text-2xl font-semibold tracking-tight outline-none md:text-3xl">
+      {/* El padding queda fuera del scroll (como en Profile): el contenido se recorta entre el HUD y el dock. En una
+          pantalla compacta (teléfono, o cualquiera de 700px de alto o menos) el título, los filtros y el rollo se
+          desplazan juntos: fijos, se comían el 37–47% del alto y en un iPhone se veía una card a la vez (en un
+          teléfono horizontal, ninguna). En las demás, título y filtros quedan fijos y solo el rollo se recorre. */}
+      <div className="relative z-10 flex h-full w-full max-w-400 flex-col pt-24 pb-28 compact:pt-20 compact:pb-24">
+        <div
+          ref={scrollRef}
+          className={cn(
+            "flex min-h-0 flex-1 flex-col gap-4 px-4 compact:overflow-y-auto compact:overscroll-contain md:px-8",
+            edges.top && "mask-t-from-[calc(100%-2rem)]",
+            edges.bottom && "mask-b-from-[calc(100%-2.5rem)]",
+          )}
+        >
+          {/* GitHub va en la fila de la fecha: al lado del título lo partía en dos líneas en el teléfono. */}
+          <div className="shrink-0 border-b border-border/60 pb-4">
+            <h1 tabIndex={-1} className="text-[22px] font-semibold tracking-tight outline-none sm:text-2xl md:text-3xl">
               {t.title}
             </h1>
-            <p className="mt-1 font-mono text-[11px] text-hud md:text-xs">{t.since}</p>
+            <div className="mt-1 flex items-center justify-between gap-4">
+              <p className="font-mono text-[11px] text-hud md:text-xs">{t.since}</p>
+              <a
+                href="https://github.com/riqedev"
+                target="_blank"
+                rel="noreferrer"
+                className="pressable -my-1 flex shrink-0 items-center gap-2 rounded-xs border border-border px-2 py-1 font-mono text-[11px] text-muted-foreground outline-none hover:border-foreground/30 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60 md:text-xs"
+              >
+                <FolderGit2 size={12} aria-hidden="true" />
+                <span>github/riqedev</span>
+              </a>
+            </div>
           </div>
-          <a
-            href="https://github.com/riqedev"
-            target="_blank"
-            rel="noreferrer"
-            className="pressable flex items-center gap-2 rounded-xs border border-border px-2 py-1 font-mono text-[11px] text-muted-foreground outline-none hover:border-foreground/30 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60 md:text-xs"
-          >
-            <FolderGit2 size={12} aria-hidden="true" />
-            <span>github/riqedev</span>
-          </a>
-        </div>
 
         <div className="shrink-0">
           <ScrollArea className="w-full">
@@ -259,7 +285,8 @@ export const Work = () => {
           </ScrollArea>
         </div>
 
-        <ScrollArea fade className="min-h-0 flex-1">
+        {/* Compacta: el ScrollArea crece con su contenido (no recorre nada) y la que se desplaza es la columna. */}
+        <ScrollArea fade className="min-h-0 flex-1 compact:flex-none">
           {filteredProjects.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-2 py-16 text-center">
               <span className="font-mono text-xs text-hud">[ NO MATCH IN ROLL ]</span>
@@ -361,6 +388,7 @@ export const Work = () => {
             </div>
           )}
         </ScrollArea>
+        </div>
       </div>
 
       <ProjectModal

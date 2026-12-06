@@ -202,6 +202,7 @@ Headings con `text-wrap: balance`, párrafos con `text-wrap: pretty` (global en 
 ### Layout
 
 - Zonas reservadas: `pt-24` para el HUD, `pb-28` para el dock.
+- **En pantalla compacta solo el HUD y el dock quedan fijos.** Teléfono, o cualquier ventana de 700px de alto o menos (variante `compact:`): el título y los filtros de una vista se desplazan con su contenido. Fijos, en un iPhone dejaban al rollo de Work con menos de la mitad del alto y una card a la vez.
 - **Ninguna ventana se estira más que su contenido.** En Profile (lg) la grilla tiene dos filas: arriba README y career.log (la fila toma el alto del más largo), abajo package.json y licenses con el resto; la grilla tiene alto tope (`max-h-208`, `max-h-240` en 2xl) y queda centrada. En una pantalla 2K hay aire alrededor de la composición, no medias ventanas en blanco. Sobre 1536px (`2xl`) la tipografía de las ventanas sube un paso: el 14" (1512px) no cambia.
 - Viewport: `h-dvh`, nunca `h-screen`.
 - Targets: 1512×982 (MacBook Pro 14") y 390×844.

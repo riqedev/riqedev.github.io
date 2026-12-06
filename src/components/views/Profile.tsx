@@ -295,7 +295,7 @@ export const Profile = () => {
 
       {/* MAIN: el padding queda fuera del scroll (como en Work) para que en mobile el contenido
           se recorte entre el HUD y el dock en vez de pasar por debajo de ellos. */}
-      <div className="relative z-10 flex h-full w-full max-w-400 flex-col pt-24 pb-28">
+      <div className="relative z-10 flex h-full w-full max-w-400 flex-col pt-24 pb-28 compact:pt-20 compact:pb-24">
         <div
           ref={scrollRef}
           className={cn(
