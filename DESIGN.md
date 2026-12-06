@@ -197,7 +197,7 @@ Headings con `text-wrap: balance`, párrafos con `text-wrap: pretty` (global en 
 
 ### Radios
 
-`2px` (`rounded-xs`) en chips y etiquetas del HUD (piezas de instrumento), `8px` (`rounded-md`) en botones, `14px` (`rounded-xl`) en cards, `18px` (`rounded-2xl`) en diálogos y dock. Base `--radius` 10px; el blog usa la misma escala.
+`2px` (`rounded-xs`) en chips y etiquetas del HUD (piezas de instrumento), `8px` (`rounded-md`) en botones, `14px` (`rounded-xl`) en ventanas: cards y diálogos (MENU, PLAYBACK, README completo son ventanas del sitio, con `--window-border` y `--shadow-window`), `18px` (`rounded-2xl`) solo en el dock, la única superficie flotante translúcida. Base `--radius` 10px; el blog usa la misma escala.
 
 ### Layout
 
