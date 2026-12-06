@@ -1,7 +1,7 @@
-import type { ComponentProps, ReactNode } from "react";
-import { motion, useReducedMotion } from "motion/react";
+import { useEffect, useRef, type ComponentProps, type ReactNode } from "react";
+import { motion, useAnimate, useReducedMotion } from "motion/react";
 import { cn } from "@/lib/utils";
-import { DURATION, EASE_OUT } from "@/lib/motion";
+import { DURATION, EASE_IN_OUT, EASE_OUT } from "@/lib/motion";
 import { SIGNALS, type Signal } from "@/lib/signals";
 import { useCopy } from "@/lib/i18n";
 
@@ -11,10 +11,26 @@ import { useCopy } from "@/lib/i18n";
  */
 
 
-export const SignalDot = ({ signal, live = false, className }: { signal: Signal; live?: boolean; className?: string }) => (
+/** `standby`: la señal todavía no está activa (STBY antes de grabar): punto apagado, sin color. */
+export const SignalDot = ({
+  signal,
+  live = false,
+  standby = false,
+  className,
+}: {
+  signal: Signal;
+  live?: boolean;
+  standby?: boolean;
+  className?: string;
+}) => (
   <span
     aria-hidden="true"
-    className={cn("inline-block size-1.5 shrink-0 rounded-full", SIGNALS[signal].className, live && "animate-pulse", className)}
+    className={cn(
+      "inline-block size-1.5 shrink-0 rounded-full",
+      standby ? "bg-hud-faint" : SIGNALS[signal].className,
+      live && !standby && "animate-pulse",
+      className,
+    )}
   />
 );
 
@@ -46,19 +62,44 @@ export const ViewfinderCorners = ({
  * Focus pull: el sujeto entra desenfocado y se vuelve nítido. Es el único momento
  * orquestado del sitio. `onFocused` avisa cuando terminó (para encender el indicador de foco).
  * `skip`: el sujeto ya está enfocado (volver al Home en la misma sesión no repite el momento).
+ * `refocus`: cada vez que cambia, el AF vuelve a buscar (Touch Focus): el sujeto se ablanda y vuelve a quedar
+ * nítido en ~450 ms, con un leve respiro de foco. Responde a la persona; no es un segundo momento.
  */
 export const FocusPull = ({
   children,
   onFocused,
   skip = false,
+  refocus = 0,
   className,
 }: {
   children: ReactNode;
   onFocused?: () => void;
   skip?: boolean;
+  refocus?: number;
   className?: string;
 }) => {
   const reduce = useReducedMotion();
+  const [scope, animate] = useAnimate<HTMLDivElement>();
+  const onFocusedRef = useRef(onFocused);
+  useEffect(() => {
+    onFocusedRef.current = onFocused;
+  });
+
+  useEffect(() => {
+    if (!refocus) return;
+    if (reduce) {
+      onFocusedRef.current?.();
+      return;
+    }
+    const controls = animate(
+      scope.current,
+      { filter: ["blur(0px)", "blur(5px)", "blur(0px)"], scale: [1, 1.006, 1] },
+      { duration: 0.45, times: [0, 0.32, 1], ease: [EASE_IN_OUT, EASE_OUT] },
+    );
+    controls.then(() => onFocusedRef.current?.());
+    return () => controls.stop();
+  }, [refocus, reduce, animate, scope]);
+
   return (
     <motion.div
       className={className}
@@ -67,10 +108,31 @@ export const FocusPull = ({
       transition={{ duration: DURATION.hero, ease: EASE_OUT }}
       onAnimationComplete={onFocused}
     >
-      {children}
+      {/* El reenfoque anima este nivel: no pisa la animación de entrada del de afuera. */}
+      <div ref={scope} className="flex flex-col items-center">
+        {children}
+      </div>
     </motion.div>
   );
 };
+
+/**
+ * Cuadro de Touch Focus: aparece donde la persona tocó, busca (se cierra un poco) y confirma. Es del visor
+ * (como en la α6400), no del contenido: nunca rodea al nombre por sí solo. Posición en coordenadas de la ventana.
+ */
+export const FocusFrame = ({ x, y, locked }: { x: number; y: number; locked: boolean }) => (
+  <motion.div
+    aria-hidden="true"
+    className="pointer-events-none fixed z-30 size-14 -translate-x-1/2 -translate-y-1/2"
+    style={{ left: x, top: y }}
+    initial={{ opacity: 0, scale: 1.3 }}
+    animate={{ opacity: 1, scale: locked ? 0.86 : 1 }}
+    exit={{ opacity: 0, transition: { duration: DURATION.ui, ease: EASE_OUT } }}
+    transition={{ duration: locked ? DURATION.press : DURATION.ui, ease: EASE_OUT }}
+  >
+    <ViewfinderCorners size="size-3" className={cn("transition-colors duration-150", locked ? "text-foreground" : "text-foreground/60")} />
+  </motion.div>
+);
 
 /**
  * Indicador de foco de Sony: `(●)` con AF-C confirmado. Mientras busca foco solo se ven

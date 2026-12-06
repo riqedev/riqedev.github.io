@@ -18,18 +18,20 @@ interface HUDHeaderProps {
   signal: Signal;
   /** Pulsa el punto. Reservado para estados "en vivo" (REC, ONLINE). */
   live?: boolean;
+  /** La señal aún no está activa (STBY): punto apagado. */
+  standby?: boolean;
   /** Contenido centrado (solo Home: coordenadas). Oculto en <md. */
   center?: ReactNode;
   /** Cluster derecho (badges, contadores, versión…). */
   right?: ReactNode;
 }
 
-export const HUDHeader = ({ label, status, signal, live = false, center, right }: HUDHeaderProps) => (
+export const HUDHeader = ({ label, status, signal, live = false, standby = false, center, right }: HUDHeaderProps) => (
   <div className="osd pointer-events-none absolute top-7 z-20 flex w-full items-start justify-between px-7 text-[10px] text-hud-faint sm:top-8 md:top-9 md:px-9 md:text-[11px]">
     <div className="flex flex-col gap-1.5 text-left">
       <span className="tracking-[0.2em] text-hud-strong">{label}</span>
       <div className="flex items-center gap-2">
-        <SignalDot signal={signal} live={live} />
+        <SignalDot signal={signal} live={live} standby={standby} />
         <span className="text-hud">{status}</span>
       </div>
     </div>
