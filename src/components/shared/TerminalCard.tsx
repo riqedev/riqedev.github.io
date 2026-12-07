@@ -6,13 +6,14 @@ import { DURATION, EASE_OUT, PRESS_SCALE, SPRING } from "@/lib/motion";
 /**
  * Semáforos de ventana. En reposo se ven grises (como una ventana inactiva de macOS) y
  * toman color al interactuar con la card: con 8+ cards en pantalla, 24 puntos de color
- * competían con el contenido.
+ * competían con el contenido. En táctil (`no-hover`) no hay cómo "pasar" sobre la card y
+ * la columna muestra una o dos a la vez: ahí van siempre en color.
  */
 export const WindowDots = ({ className }: { className?: string }) => (
   <div aria-hidden="true" className={cn("flex shrink-0 gap-1.5", className)}>
-    <span className="size-2.5 rounded-full bg-muted-foreground/20 transition-colors duration-200 group-hover/card:bg-rec group-focus-within/card:bg-rec" />
-    <span className="size-2.5 rounded-full bg-muted-foreground/20 transition-colors duration-200 group-hover/card:bg-warn group-focus-within/card:bg-warn" />
-    <span className="size-2.5 rounded-full bg-muted-foreground/20 transition-colors duration-200 group-hover/card:bg-af group-focus-within/card:bg-af" />
+    <span className="size-2.5 rounded-full bg-muted-foreground/20 transition-colors duration-200 group-hover/card:bg-rec group-focus-within/card:bg-rec no-hover:bg-rec" />
+    <span className="size-2.5 rounded-full bg-muted-foreground/20 transition-colors duration-200 group-hover/card:bg-warn group-focus-within/card:bg-warn no-hover:bg-warn" />
+    <span className="size-2.5 rounded-full bg-muted-foreground/20 transition-colors duration-200 group-hover/card:bg-af group-focus-within/card:bg-af no-hover:bg-af" />
   </div>
 );
 
