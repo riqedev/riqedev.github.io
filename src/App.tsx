@@ -11,18 +11,19 @@ import { CommandMenuProvider } from "@/components/layout/CommandMenu";
 import { Viewfinder } from "@/components/shared/Viewfinder";
 import { useCopy } from "@/lib/i18n";
 
+// Título de pestaña: «Página · sitio» (DESIGN.md §7). El Home lleva el sitio y el rol.
 const TITLES: Record<string, string> = {
-  "/": "riqedev - Software Engineer",
-  "/profile": "Profile - riqedev",
-  "/work": "Work - riqedev",
-  "/contact": "Contact - riqedev",
+  "/": "riqedev · Software Engineer",
+  "/profile": "Profile · riqedev",
+  "/work": "Work · riqedev",
+  "/contact": "Contact · riqedev",
 };
 
 const AnimatedRoutes = () => {
   const location = useLocation();
 
   useEffect(() => {
-    document.title = TITLES[location.pathname] ?? "No signal - riqedev";
+    document.title = TITLES[location.pathname] ?? "No signal · riqedev";
   }, [location.pathname]);
 
   return (
